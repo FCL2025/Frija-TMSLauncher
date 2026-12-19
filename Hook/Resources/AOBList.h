@@ -62,6 +62,11 @@ const std::array<std::wstring, 2> AOB_Scan_IWzProperty__GetItem_Addrs = {
 const std::wstring AOB_Scan_Window_Mode = L"C7 ?? ?? 10 00 00 00 6A 03";
 #pragma endregion
 
+#pragma region Logo
+// 5DC is the time(ms) between a click and the end of the logo
+const std::wstring AOB_Scan_CLogo__Update = L"56 8B F1 83 7E 30 00 57 75 09 FF 15 ?? ?? ?? ?? 89 46 30 FF 15 ?? ?? ?? ?? 8B F8 8B 46 34 85 C0 74 14 2B F8 81 FF DC 05 00 00 76 07 8B CE E8"; // TMS113
+#pragma endregion
+
 #pragma region Code
 const std::wstring AOB_Code_Ret = L"31 C0 C3"; // xor eax,eax ret
 const std::wstring AOB_Code_Ret1 = L"B8 01 00 00 00 C3"; // mov eax, 1 retn

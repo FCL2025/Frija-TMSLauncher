@@ -24,4 +24,7 @@ namespace Config {
 	const double MaxDamage = 0;
 	// Wnd
 	const bool IsMultipleClient = true;
+	// Logo
+	// Skip the opening logo, TMS113 only
+	const bool IsSkipLogo = true;
 } 

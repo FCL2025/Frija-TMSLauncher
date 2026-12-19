@@ -3,6 +3,7 @@
 #include "DamageCap.h"
 #include "DamageSkin.h"
 #include "Hook.h"
+#include "Logo.h"
 #include "Network.h"
 #include "ResMan.h"
 #include "Wnd.h"
@@ -80,6 +81,10 @@ namespace {
 			// Game window is loaded
 			if (!Wnd::FixWindowMode(gMapleR)) {
 				DEBUG(L"Unable to fix window mode");
+			}
+			// Opening logo is played
+			if (Config::IsSkipLogo && !Logo::Skip(gMapleR)) {
+				DEBUG(L"Unable to skip logo");
 			}
 			// Login UI is loaded
 			if (!AntiCheat::RemoveRenderFrameCheck(gMapleR)) {
