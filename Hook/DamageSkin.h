@@ -1,6 +1,5 @@
 #pragma once
 
 namespace DamageSkin {
-	bool Init();
-	void ApplyLocally(const unsigned int id);
+	bool ApplyLocally(const unsigned int id);
 }

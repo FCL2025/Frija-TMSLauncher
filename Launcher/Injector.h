@@ -4,7 +4,6 @@
 
 class Injector {
 private:
-	PROCESS_INFORMATION target_pi;
 	std::wstring target_path;
 	std::wstring dll_path;
 	HANDLE process_handle;
@@ -13,9 +12,6 @@ private:
 
 public:
 	Injector(std::wstring wTargetPath, std::wstring wDllPath);
-	Injector(PROCESS_INFORMATION& pi, std::wstring wDllPath);
 	~Injector();
-	HANDLE GetProcessHandle();
 	bool Run(std::wstring wCmdLine = L"");
-	bool Inject();
 };

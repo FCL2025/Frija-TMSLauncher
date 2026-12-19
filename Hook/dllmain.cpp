@@ -4,13 +4,6 @@
 
 #include "Resources/Config.h"
 
-static HANDLE ghThread = nullptr;
-
-DWORD WINAPI MainProc(LPVOID lpParameter) {
-	Hook::Install();
-	return 0;
-}
-
 BOOL APIENTRY DllMain(HMODULE hModule,
 	DWORD  ul_reason_for_call,
 	LPVOID lpReserved
@@ -19,17 +12,13 @@ BOOL APIENTRY DllMain(HMODULE hModule,
 	case DLL_PROCESS_ATTACH:
 		DisableThreadLibraryCalls(hModule);
 		Config::Load(hModule); // Must be ready before any hook is called
-		ghThread = CreateThread(nullptr, 0, (LPTHREAD_START_ROUTINE)MainProc, nullptr, 0, nullptr);
-		break;
-	case DLL_THREAD_ATTACH:
-	case DLL_THREAD_DETACH:
-		// No specific handling
+		// Not in another thread: the client's main thread would continue without waiting for it,
+		// and all patches are lost if GetStartupInfoA is called before it is hooked
+		Hook::Install();
 		break;
 	case DLL_PROCESS_DETACH:
-		if (ghThread) {
-			WaitForSingleObject(ghThread, INFINITE);
-			CloseHandle(ghThread);
-			ghThread = nullptr;
+		if (lpReserved != nullptr) {
+			break; // The process is exiting: Windows frees everything, and WSACleanup isn't safe in DllMain
 		}
 		Hook::Uninstall();
 		break;

@@ -104,20 +104,26 @@ namespace {
 			// Put this condition at the bottom
 			if (lpName && strstr(lpName, "WvsClientMtx")) {
 				// MultiClient: faking HANDLE is 0xBADF00D(BadFood)
+				SetLastError(ERROR_SUCCESS); // An old ERROR_ALREADY_EXISTS would look like a running client
 				return (HANDLE)0xBADF00D;
 			}
 		}
 		return _CreateMutexA(lpMutexAttributes, bInitialOwner, lpName);
 	}
 
+	// The class can also be given as an atom, which must not be read as a string
+	bool IsWindowClass(LPCSTR lpClassName, const char* name) {
+		return !IS_INTRESOURCE(lpClassName) && strstr(lpClassName, name) != nullptr;
+	}
+
 	static auto _CreateWindowExA = decltype(&CreateWindowEx)(GetProcAddress(GetModuleHandleW(L"USER32"), "CreateWindowExA"));
 	HWND WINAPI CreateWindowExA_Hook(DWORD dwExStyle, LPCTSTR lpClassName, LPCTSTR lpWindowName, DWORD dwStyle, int x, int y, int nWidth, int nHeight, HWND hWndParent, HMENU hMenu, HINSTANCE hInstance, LPVOID lpParam) {
 		// AOB 68 00 00 04 80
-		if (lpClassName && strstr(lpClassName, "StartUpDlgClass")) {
+		if (IsWindowClass(lpClassName, "StartUpDlgClass")) {
 			// Found in ShowADBalloon 
 			return NULL;
 		}
-		if (lpClassName && strstr(lpClassName, "MapleStoryClass")) {
+		if (IsWindowClass(lpClassName, "MapleStoryClass")) {
 			// Found in ShowStartUpWnd
 			lpWindowName = Config::WindowTitle.c_str(); //Customize game window title 	
 			Wnd::FixMinimizeButton(dwStyle); // Show minimize button for TMS113 - TMS118
@@ -138,11 +144,8 @@ namespace {
 			// TODO
 			bImmAssociateContextLoaded = true;
 			if (Config::DamageSkinID > 0) {
-				if (!DamageSkin::Init()) {
-					DEBUG(L"Unable to init Damage Skin");
-				}
-				else {
-					DamageSkin::ApplyLocally(Config::DamageSkinID);
+				if (!DamageSkin::ApplyLocally(Config::DamageSkinID)) {
+					DEBUG(L"Unable to apply Damage Skin");
 				}
 			}
 		}

@@ -1,16 +1,20 @@
 @echo off
 setlocal enabledelayedexpansion
+cd /d "%~dp0"
 set "basefolder=Base.wz"
-if not exist "%basefolder%" ( 
-    echo Can't find "%basefolder%"
+if not exist "%basefolder%\" ( 
+    echo Can't find folder "%basefolder%"
     pause
-    exit /b 
+    exit /b 1
 )
 
 echo Move img from Base folder...
-pushd "%basefolder%"
-move *.img ..
-popd
+move "%basefolder%\*.img" .
+if exist "%basefolder%\*.img" (
+    echo Some img files can't be moved, so "%basefolder%" is kept. Close the programs using them and run again
+    pause
+    exit /b 1
+)
 
 echo Delete Base.wz folder...
 rmdir /s /q "%basefolder%"

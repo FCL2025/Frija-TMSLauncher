@@ -13,6 +13,16 @@ namespace {
 	// GMS95 Ztl_variant_t *__thiscall IWzProperty::GetItem(IWzProperty *this, Ztl_variant_t *result, Ztl_bstr_t sPath)
 	_variant_t* (__thiscall* _IWzProperty__GetItem)(void* ecx, _variant_t* result, std::wstring* sPath) = nullptr;
 
+	// HookEx::GetResMan reads a null pointer if HookEx::Mount failed for this client
+	void* GetResMan() {
+		__try {
+			return HookEx::GetResMan();
+		}
+		__except (GetExceptionCode() == EXCEPTION_ACCESS_VIOLATION ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH) {
+			return nullptr;
+		}
+	}
+
 }
 
 namespace ResMan {
@@ -49,7 +59,12 @@ namespace ResMan {
 		_variant_t vResult;
 		_variant_t vParam;
 		_variant_t bAux;
-		_IWzResMan__GetObjectA(HookEx::GetResMan(), &vResult, &wsPath, &vParam, &bAux);
+		void* pResMan = GetResMan();
+		if (pResMan == nullptr || _IWzResMan__GetObjectA == nullptr) {
+			DEBUG(L"The resource manager isn't available in this client");
+			return vResult;
+		}
+		_IWzResMan__GetObjectA(pResMan, &vResult, &wsPath, &vParam, &bAux);
 		return vResult;
 	}
 
@@ -71,12 +86,12 @@ namespace ResMan {
 
 	std::set<std::wstring> GetWzImageEnum(IWzPropertyPtr pProperty) {
 		std::set<std::wstring> result;
-		IUnknown* pUnkEnum;
+		IUnknownPtr pUnkEnum;
 		CHECK_HRESULT(pProperty->get__NewEnum(&pUnkEnum));
-		IEnumVARIANTPtr pEnum = IEnumVARIANTPtr(pUnkEnum);
+		IEnumVARIANTPtr pEnum = pUnkEnum;
 		_variant_t tagVar;
 		ULONG fetched = 0;
-		while (pEnum && pEnum->Next(1, &tagVar, &fetched) == S_OK && fetched == 1) {
+		while (pEnum && pEnum->Next(1, tagVar.GetAddress(), &fetched) == S_OK && fetched == 1) {
 			if (tagVar.vt == VT_BSTR) {
 				result.insert(tagVar.bstrVal);
 			}

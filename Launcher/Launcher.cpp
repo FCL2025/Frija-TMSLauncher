@@ -24,7 +24,6 @@ std::wstring GetExecutableDir() {
 }
 
 int main() {
-	FreeConsole();
 	std::wstring exeDir;
 	std::wstring wDllPath;
 	std::wstring wTargetPath;
@@ -46,8 +45,10 @@ int main() {
 #endif
 	Injector injector(wTargetPath, wDllPath);
 	if (!injector.Run()) {
-		MessageBox(NULL, L"Unable to inject dll into target", L"Launcher", MB_OK | MB_ICONERROR);
+		// 2: file not found, 5: access denied, 225: blocked by the antivirus
+		std::wstring msg = L"Unable to inject dll into target\nWindows error code: " + std::to_wstring(GetLastError());
+		MessageBox(NULL, msg.c_str(), L"Launcher", MB_OK | MB_ICONERROR);
 		return 1;
-	};
+	}
 	return 0;
 }

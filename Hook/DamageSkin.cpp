@@ -3,44 +3,47 @@
 #include "ResMan.h"
 
 namespace {
-	static IWzPropertyPtr gBasicEffImg;
-	static IWzPropertyPtr gDamageSkinImg;
-	static std::set<std::wstring> gDamageSkinIDSet;
-	const std::vector<std::wstring> kDamageSkinOriPath = { L"NoRed0",L"NoRed1",L"NoCri0",L"NoCri1" };
+	const wchar_t* const kDamageSkinOriPath[] = { L"NoRed0", L"NoRed1", L"NoCri0", L"NoCri1" };
 }
 
 namespace DamageSkin {
 
-	bool Init() {
-		gBasicEffImg = ResMan::GetWzImage(L"Effect/BasicEff.img");
-		if (gBasicEffImg == nullptr) {
-			DEBUG(L"Failed to get BasicEff.img");
+	bool ApplyLocally(const unsigned int id) {
+		// The client can't handle an exception from here and would be terminated
+		try {
+			IWzPropertyPtr pBasicEffImg = ResMan::GetWzImage(L"Effect/BasicEff.img");
+			if (pBasicEffImg == nullptr) {
+				DEBUG(L"Failed to get BasicEff.img");
+				return false;
+			}
+			IWzPropertyPtr pDamageSkinImg = ResMan::GetWzImage(L"Effect/DamageSkin.img");
+			if (pDamageSkinImg == nullptr) {
+				DEBUG(L"Failed to get DamageSkin.img");
+				return false;
+			}
+
+			std::wstring newID = std::to_wstring(id);
+			if (!ResMan::GetWzImageEnum(pDamageSkinImg).count(newID)) {
+				DEBUG(L"Unknown damage skin id " + newID);
+				return false;
+			}
+
+			for (const wchar_t* oriPath : kDamageSkinOriPath) {
+				std::wstring wsNewPath = newID + L"/" + oriPath;
+				_variant_t tagVar;
+				CHECK_HRESULT(pDamageSkinImg->get_item(wsNewPath.c_str(), &tagVar));
+				CHECK_HRESULT(pBasicEffImg->put_item(oriPath, tagVar));
+			}
+
+			// Keep both images referenced, or the client may drop the changed one from its cache.
+			// Never released, because the client's COM DLLs are unloaded before this one at exit
+			pBasicEffImg.Detach();
+			pDamageSkinImg.Detach();
+			return true;
+		}
+		catch (const _com_error&) {
+			DEBUG(L"Failed to replace the damage skin images");
 			return false;
-		}
-
-		gDamageSkinImg = ResMan::GetWzImage(L"Effect/DamageSkin.img");
-		if (gDamageSkinImg == nullptr) {
-			DEBUG(L"Failed to get DamageSkin.img");
-			return false;
-		}
-
-		gDamageSkinIDSet = ResMan::GetWzImageEnum(gDamageSkinImg);
-
-		return true;
-	}
-
-	void ApplyLocally(const unsigned int id) {
-		std::wstring newID = std::to_wstring(id);
-		if (!gDamageSkinIDSet.count(newID)) {
-			DEBUG(L"Unknown damage skin id " + newID);
-			return;
-		}
-
-		for (std::wstring wsOriPath : kDamageSkinOriPath) {
-			std::wstring wsNewPath = newID + L"/" + wsOriPath;
-			_variant_t tagVar;
-			CHECK_HRESULT(gDamageSkinImg->get_item(wsNewPath.c_str(), &tagVar));
-			CHECK_HRESULT(gBasicEffImg->put_item(wsOriPath.c_str(), tagVar));
 		}
 	}
 }

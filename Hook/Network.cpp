@@ -198,23 +198,20 @@ namespace {
 				res = _connect(s, name, namelen);
 			}
 		}
-		if (connectKey.empty()) {
-			return res;
+		if (connectKey.empty() || res != SOCKET_ERROR || WSAGetLastError() != WSAEWOULDBLOCK) {
+			return res; // Keep the real error, so the client doesn't wait for a connection that already failed
 		}
-		int err = WSAGetLastError();
-		if (res == SOCKET_ERROR && err == WSAEWOULDBLOCK) {
-			if (IsWritable(s, timeoutSec)) {
-				// Send connect key
-				if (send(s, connectKey.c_str(), connectKey.length(), 0) == SOCKET_ERROR) {
-					DEBUG(L"Failed to send connect key");
-				}
-				else {
-					DEBUG(L"Send connect key ok");
-				}
+		if (IsWritable(s, timeoutSec)) {
+			// Send connect key
+			if (send(s, connectKey.c_str(), connectKey.length(), 0) == SOCKET_ERROR) {
+				DEBUG(L"Failed to send connect key");
 			}
 			else {
-				DEBUG(L"Failed to check writable");
+				DEBUG(L"Send connect key ok");
 			}
+		}
+		else {
+			DEBUG(L"Failed to check writable");
 		}
 		// Set the last error avoid call ClientSocket::Close()
 		SetLastError(WSAEWOULDBLOCK);
@@ -247,21 +244,16 @@ namespace {
 
 	// Server need to recover original packet through XOR during recv
 	static auto _send = decltype(&send)(GetProcAddress(GetModuleHandleW(L"Ws2_32.dll"), "send"));
-	int WINAPI send_Hook(SOCKET s, char* buf, int len, int flags) {
-		if (sendXOR != 0x00) {
-			for (int i = 0; i < len; i++) {
-				buf[i] ^= sendXOR;
-			}
+	int WINAPI send_Hook(SOCKET s, const char* buf, int len, int flags) {
+		if (sendXOR == 0x00 || len <= 0) {
+			return _send(s, buf, len, flags);
 		}
-		int res = _send(s, buf, len, flags);
-		if (res == SOCKET_ERROR) {
-			return res;
+		// XOR a copy: the caller sends the rest of its buffer again after a partial send or WSAEWOULDBLOCK
+		std::vector<char> data(buf, buf + len);
+		for (char& c : data) {
+			c ^= sendXOR;
 		}
-		if (res == 0) {
-			DEBUG(L"Connection was closed by peer");
-			return res;
-		}
-		return res;
+		return _send(s, data.data(), len, flags);
 	}
 }
 
@@ -302,7 +294,10 @@ namespace Network {
 
 	bool Redirect(const std::string& serverAddr, const unsigned short loginServerPort) {
 		InitSockAddr(&gLoginSockAddr, serverAddr, loginServerPort);
-		InitSockAddr(&gChannelSockAddr, serverAddr, 0);
+		// The channel servers share the address, so a domain is resolved only once. connect_Hook sets the port
+		static struct sockaddr_storage channelSockAddr {};
+		memcpy(&channelSockAddr, gLoginSockAddr, GetSockAddrLen(gLoginSockAddr));
+		gChannelSockAddr = (struct sockaddr*)&channelSockAddr;
 		return SHOOK(true, &_connect, connect_Hook);
 	}
 

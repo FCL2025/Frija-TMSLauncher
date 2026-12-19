@@ -9,26 +9,16 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Launcher", "Launcher\Launch
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
-		Debug|x64 = Debug|x64
 		Debug|x86 = Debug|x86
-		Release|x64 = Release|x64
 		Release|x86 = Release|x86
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{90A37E8C-A976-45B3-A927-97A967D9AEAB}.Debug|x64.ActiveCfg = Debug|x64
-		{90A37E8C-A976-45B3-A927-97A967D9AEAB}.Debug|x64.Build.0 = Debug|x64
 		{90A37E8C-A976-45B3-A927-97A967D9AEAB}.Debug|x86.ActiveCfg = Debug|Win32
 		{90A37E8C-A976-45B3-A927-97A967D9AEAB}.Debug|x86.Build.0 = Debug|Win32
-		{90A37E8C-A976-45B3-A927-97A967D9AEAB}.Release|x64.ActiveCfg = Release|x64
-		{90A37E8C-A976-45B3-A927-97A967D9AEAB}.Release|x64.Build.0 = Release|x64
 		{90A37E8C-A976-45B3-A927-97A967D9AEAB}.Release|x86.ActiveCfg = Release|Win32
 		{90A37E8C-A976-45B3-A927-97A967D9AEAB}.Release|x86.Build.0 = Release|Win32
-		{D8B55A1E-5A8F-4721-A1A0-DB81E13D0507}.Debug|x64.ActiveCfg = Debug|x64
-		{D8B55A1E-5A8F-4721-A1A0-DB81E13D0507}.Debug|x64.Build.0 = Debug|x64
 		{D8B55A1E-5A8F-4721-A1A0-DB81E13D0507}.Debug|x86.ActiveCfg = Debug|Win32
 		{D8B55A1E-5A8F-4721-A1A0-DB81E13D0507}.Debug|x86.Build.0 = Debug|Win32
-		{D8B55A1E-5A8F-4721-A1A0-DB81E13D0507}.Release|x64.ActiveCfg = Release|x64
-		{D8B55A1E-5A8F-4721-A1A0-DB81E13D0507}.Release|x64.Build.0 = Release|x64
 		{D8B55A1E-5A8F-4721-A1A0-DB81E13D0507}.Release|x86.ActiveCfg = Release|Win32
 		{D8B55A1E-5A8F-4721-A1A0-DB81E13D0507}.Release|x86.Build.0 = Release|Win32
 	EndGlobalSection

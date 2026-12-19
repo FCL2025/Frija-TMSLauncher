@@ -57,7 +57,7 @@ Please tell me if you find any errors during login to these versions
 ### Release
 1. Set `IS_DEV` is false in `Launcher.cpp`
 2. Build solution with `Release x86` mode
-3. Put `Launcher.exe`, `Hook.dll` and `Hook.ini` into MapleStory directory
+3. Put `Launcher.exe`, `Hook.dll` and `Hook.ini` into MapleStory directory. The computer needs the [Visual C++ Redistributable x86](https://aka.ms/vs/17/release/vc_redist.x86.exe)
 4. Set server address, port and window title in `Hook.ini`, no need to rebuild
 5. Run `Launcher.exe` to connect login server
 
