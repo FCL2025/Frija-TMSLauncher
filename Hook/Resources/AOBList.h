@@ -79,6 +79,11 @@ const std::array<std::wstring, 5> AOB_Scan_CUITitle__OnCreate_Buttons = {
 };
 #pragma endregion
 
+#pragma region CashShop
+// 342C is the offset of the commodity list in CWvsContext, CashShop.cpp uses the same one
+const std::wstring AOB_Scan_CWvsContext__SetSaleInfo = L"B8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 81 EC 5C 04 00 00 53 8B D9 56 8D 8B 30 34 00 00 57 89 5D DC 89 4D D0 E8 ?? ?? ?? ?? 83 65 F0 00 8B 83 2C 34 00 00"; // TMS113
+#pragma endregion
+
 #pragma region Code
 const std::wstring AOB_Code_Ret = L"31 C0 C3"; // xor eax,eax ret
 const std::wstring AOB_Code_Ret1 = L"B8 01 00 00 00 C3"; // mov eax, 1 retn

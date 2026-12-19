@@ -8,6 +8,7 @@ TW MapleStory v113-v194 Launcher
 - Skip ads window: Quick start
 - Skip opening logo(optional): Set `IsSkipLogo` in `Config.h`, TMS113 only
 - Remove login buttons(optional): Find account, find password, soft keyboard, join and official website. Set `IsRemoveLoginButtons` in `Config.h`, TMS113 only
+- Show every cash shop item: The Frija-v113 server only sends the items that are not for sale, so the shop no longer depends on the packet size, TMS113 only
 - Remove locale check: Still displays unknown text
 - Redirect: Modify connection ip and port or resolve remote domain
 - Send connection key to server(optional)：Avoid using cmd bat to connect login server
