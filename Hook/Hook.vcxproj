@@ -116,7 +116,6 @@
     <ClInclude Include="com\serialize.h" />
     <ClInclude Include="com\shape2d.h" />
     <ClInclude Include="com\uol.h" />
-    <ClInclude Include="CashShop.h" />
     <ClInclude Include="DamageCap.h" />
     <ClInclude Include="DamageSkin.h" />
     <ClInclude Include="LoginUI.h" />
@@ -133,7 +132,6 @@
   <ItemGroup>
     <ClCompile Include="AntiCheat.cpp" />
     <ClCompile Include="Config.cpp" />
-    <ClCompile Include="CashShop.cpp" />
     <ClCompile Include="DamageCap.cpp" />
     <ClCompile Include="DamageSkin.cpp" />
     <ClCompile Include="Hook.cpp" />

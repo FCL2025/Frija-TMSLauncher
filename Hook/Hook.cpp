@@ -1,6 +1,5 @@
 #include "pch.h"
 #include "AntiCheat.h"
-#include "CashShop.h"
 #include "DamageCap.h"
 #include "DamageSkin.h"
 #include "Hook.h"
@@ -98,10 +97,6 @@ namespace {
 			// Select character
 			if (!AntiCheat::RemoveEnterFieldCheck(gMapleR)) {
 				DEBUG(L"Unable to remove Enter Field Check");
-			}
-			// Enter cash shop
-			if (!CashShop::HookSaleInfo(gMapleR)) {
-				DEBUG(L"Unable to hook cash shop sale info");
 			}
 			// Exit game
 			if (!AntiCheat::RemoveTerminationError(gMapleR)) {
