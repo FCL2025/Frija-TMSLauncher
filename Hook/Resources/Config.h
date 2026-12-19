@@ -1,0 +1,27 @@
+#pragma once
+#include <string>
+
+namespace Config {
+	// Loaded from Hook.ini, default values are in Config.cpp
+	extern std::string ServerAddr;
+	extern unsigned short LoginServerPort;
+	extern std::string WindowTitle;
+	bool Load(HMODULE hModule);
+
+	// Socket
+	const bool IsSendConnectKey = false;
+	const std::string ConnectKey = "secret";
+	const unsigned char RecvXOR = 0x00; // 0xC
+	const unsigned char SendXOR = 0x00; // 0xC0
+	// ResMan
+	// If set MapleWZKey 0 will use maple version as wz key
+	// To prevent WZ file unpacking, it's recommended to save MapleWZKey greater than 2000
+	const unsigned int MapleWZKey = 0;
+	// DamageSkin
+	const unsigned int DamageSkinID = 0;
+	// DamageCap
+	// Max damage, TMS113 only. Set 0 to keep the original value
+	const double MaxDamage = 0;
+	// Wnd
+	const bool IsMultipleClient = true;
+} 
