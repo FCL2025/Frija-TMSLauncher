@@ -121,6 +121,7 @@
     <ClInclude Include="Logo.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="ResMan.h" />
+    <ClInclude Include="resource.h" />
     <ClInclude Include="Resources\AOBList.h" />
     <ClInclude Include="Resources\Config.h" />
     <ClInclude Include="Wnd.h" />
@@ -142,6 +143,12 @@
     <ClCompile Include="Wnd.cpp" />
     <ClCompile Include="dllmain.cpp" />
     <ClCompile Include="Network.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="Hook.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="icon.ico" />
   </ItemGroup>
   <ItemGroup>
     <CopyFileToFolders Include="Hook.ini">

@@ -15,7 +15,7 @@ TW MapleStory v113-v194 Launcher
 - Mount IMG file(optional): Check if base.wz exists? wz default mode or img mode
 - Mount Multiple.wz files(optional): Check if base.wz and multiple.wz exists? wz multiple mode or wz default mode 
 - Fix window mode error: Allow older clients(BeforeBB) to run at the recent displays
-- Customize game window title and allow multiple game windows
+- Customize game window title and icon, and allow multiple game windows
 - Change max damage(optional): Set `MaxDamage` in `Config.h`, TMS113 only
 - Remove CRC: Prevent client crashes after 30 seconds or upon entering field
 

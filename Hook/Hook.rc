@@ -1,0 +1,4 @@
+#include "resource.h"
+
+// Game window icon, set by Wnd::SetIcon
+IDI_GAME_ICON ICON "icon.ico"

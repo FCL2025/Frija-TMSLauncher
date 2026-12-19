@@ -137,7 +137,13 @@ namespace {
 			GetWindowRect(GetDesktopWindow(), &screenRect);
 			int centerX = screenRect.right / 2 - nWidth / 2;
 			int centerY = screenRect.bottom / 2 - nHeight / 2;
-			return _CreateWindowExA(dwExStyle, lpClassName, lpWindowName, dwStyle, centerX, centerY, nWidth, nHeight, hWndParent, hMenu, hInstance, lpParam);
+			HWND hWnd = _CreateWindowExA(dwExStyle, lpClassName, lpWindowName, dwStyle, centerX, centerY, nWidth, nHeight, hWndParent, hMenu, hInstance, lpParam);
+			if (hWnd != NULL) {
+				DWORD dwError = GetLastError();
+				Wnd::SetIcon(hWnd);
+				SetLastError(dwError);
+			}
+			return hWnd;
 		}
 		return _CreateWindowExA(dwExStyle, lpClassName, lpWindowName, dwStyle, x, y, nWidth, nHeight, hWndParent, hMenu, hInstance, lpParam);
 	}

@@ -75,7 +75,7 @@ namespace Config {
 	// Default values, used when Hook.ini or the key is missing
 	std::string ServerAddr = "127.0.0.1";
 	unsigned short LoginServerPort = 8484;
-	std::string WindowTitle = "goms";
+	std::string WindowTitle = "Frija-v113";
 
 	bool Load(HMODULE hModule) {
 		std::string content;
