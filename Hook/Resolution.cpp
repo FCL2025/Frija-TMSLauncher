@@ -40,6 +40,7 @@ namespace {
 	void*& gGameMenu = *reinterpret_cast<void**>(0x00BF6140);
 	void*& gShortCutMenu = *reinterpret_cast<void**>(0x00BF6144);
 	void*& gScreenMsg = *reinterpret_cast<void**>(0x00BF3310);
+	void*& gSlideNotice = *reinterpret_cast<void**>(0x00BF5FF0);
 	void*& gStateWindow = *reinterpret_cast<void**>(0x00BF1C44);
 	// The center of a dialog position, the only reader is at 0x00805A81
 	int& gDialogCenterX = *reinterpret_cast<int*>(0x00BE5230);
@@ -357,6 +358,63 @@ namespace {
 		}
 	}
 
+	template <typename F>
+	void ForEachWindow(F function) {
+		for (BYTE* pData = *(BYTE**)kWindowListTail; pData != nullptr;) {
+			void* pWnd = *(void**)pData;
+			BYTE* pPrev = *(BYTE**)(pData - kNodeSize + kNodePrevOffset);
+			pData = pPrev == nullptr ? nullptr : pPrev + kNodeSize;
+			// CWndMan is a window too
+			if (pWnd != nullptr && pWnd != gWndMan && Field<void*>(pWnd, kWndLayerOffset) != nullptr) {
+				function(pWnd);
+			}
+		}
+	}
+
+	// A vector calculates its position once per frame and doesn't notice that its origin has moved. Moving
+	// a window to where it is makes it calculate again, or the client reads and saves a wrong position
+	void RefreshWindows() {
+		ForEachWindow([](void* pWnd) {
+			void* pLayer = Field<void*>(pWnd, kWndLayerOffset);
+			int x = 0;
+			int y = 0;
+			if (Vector::GetRelPos(pLayer, x, y)) {
+				Vector::RelMove(pLayer, x, y);
+			}
+		});
+	}
+
+	// The notice at the top gets its width when it is created. The text is kept to create it again
+	static char* pNoticeText = nullptr; // The client's ZXString, only a pointer with a reference count
+	static auto ZXString__Assign = reinterpret_cast<char** (__thiscall*)(char** ecx, char* const* pSource)>(0x00419048);
+	static auto CreateSlideNotice = reinterpret_cast<void(__cdecl*)()>(0x00A490FB);
+	static auto CWnd__CloseWnd = reinterpret_cast<void(__thiscall*)(void* ecx)>(0x009FBFE0);
+
+	// TMS113 void __thiscall CSlideNotice::SetText(void *this, ZXString<char> sText), releases the text
+	static void(__thiscall* _CSlideNotice__SetText)(void* ecx, char* sText) = nullptr;
+	void __fastcall CSlideNotice__SetText_Hook(void* ecx, void* edx, char* sText) {
+		ZXString__Assign(&pNoticeText, &sText);
+		_CSlideNotice__SetText(ecx, sText);
+	}
+
+	void ResizeSlideNotice() {
+		if (gSlideNotice == nullptr || pNoticeText == nullptr || Field<int>(gSlideNotice, kWndWidthOffset) == pCurrent->width) {
+			return;
+		}
+		// The same calls as the client, the destructor clears the pointer
+		CWnd__CloseWnd(gSlideNotice);
+		if (gSlideNotice != nullptr) {
+			void* pRefCount = (BYTE*)gSlideNotice + 2 * sizeof(void*);
+			(*(void(__thiscall***)(void* ecx, int bDelete))pRefCount)[0](pRefCount, TRUE);
+		}
+		CreateSlideNotice();
+		if (gSlideNotice != nullptr) {
+			char* sText = nullptr;
+			ZXString__Assign(&sText, &pNoticeText);
+			_CSlideNotice__SetText(gSlideNotice, sText);
+		}
+	}
+
 	static auto CTemporaryStatView__AdjustPosition = reinterpret_cast<void(__thiscall*)(void* ecx)>(0x007B66C3);
 	static auto CUIScreenMsg__AdjustPosition = reinterpret_cast<void(__thiscall*)(void* ecx)>(0x008B13B0);
 	static auto StateWindow__Show = reinterpret_cast<void(__thiscall*)(void* ecx, int bShow)>(0x00738474);
@@ -409,15 +467,11 @@ namespace {
 	}
 
 	void RelocateWindows(const ScreenSize& from, const ScreenSize& to) {
-		for (BYTE* pData = *(BYTE**)kWindowListTail; pData != nullptr;) {
-			void* pWnd = *(void**)pData;
-			BYTE* pPrev = *(BYTE**)(pData - kNodeSize + kNodePrevOffset);
-			pData = pPrev == nullptr ? nullptr : pPrev + kNodeSize;
-			// CWndMan is a window too
-			if (pWnd != nullptr && pWnd != gStatusBar && pWnd != gWndMan && Field<void*>(pWnd, kWndLayerOffset) != nullptr) {
+		ForEachWindow([&](void* pWnd) {
+			if (pWnd != gStatusBar && pWnd != gSlideNotice) {
 				RelocateWindow(pWnd, from, to);
 			}
-		}
+		});
 		if (gConfig != nullptr) {
 			// Closed windows. The client opens them at the saved position without a check
 			for (int i = 0; i < kSavedCount; i++) {
@@ -533,6 +587,7 @@ namespace {
 		Field<int>(gWndMan, kWndHeightOffset) = size.height;
 		ResetOrgWindow();
 		ResetBarOrigin();
+		RefreshWindows();
 		AdjustBuffs();
 		if (gInputSystem != nullptr) {
 			// Same relative position, the old one may be outside
@@ -546,6 +601,7 @@ namespace {
 		if (!SetScreenSize(size)) {
 			return false;
 		}
+		ResizeSlideNotice();
 		if (pField != nullptr && pField != &size) {
 			RelocateWindows(*pField, size);
 		}
@@ -604,9 +660,11 @@ namespace Resolution {
 		SADDR(&_CInputSystem__SetCursorPos, 0x005CF7AD);
 		SADDR(&_CUIStatusBar__ctor, 0x008E090C);
 		SADDR(&_CWnd__CreateWnd, 0x009FA403);
+		SADDR(&_CSlideNotice__SetText, 0x007E32E7);
 		return SHOOK(true, &_set_stage, set_stage_Hook) &&
 			SHOOK(true, &_CUIStatusBar__ctor, CUIStatusBar__ctor_Hook) &&
 			SHOOK(true, &_CWnd__CreateWnd, CWnd__CreateWnd_Hook) &&
+			SHOOK(true, &_CSlideNotice__SetText, CSlideNotice__SetText_Hook) &&
 			SHOOK(true, &_CWvsApp__CallUpdate, CWvsApp__CallUpdate_Hook) &&
 			SHOOK(true, &_CWndMan__TranslateMessage, CWndMan__TranslateMessage_Hook) &&
 			SHOOK(true, &_CInputSystem__SetCursorPos, CInputSystem__SetCursorPos_Hook);
