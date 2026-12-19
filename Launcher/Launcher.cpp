@@ -2,8 +2,14 @@
 #include <shlwapi.h>
 #pragma comment(lib, "Shlwapi.lib")
 
+// The Debug build (F5 in Visual Studio) starts the client in GAME_DIR with the Hook.dll that was just built.
+// The Release build runs from the client directory
+#ifdef _DEBUG
+#define IS_DEV true
+#else
 #define IS_DEV false
-#define GAME_DIR L"H:\\Maple\\MapleClient\\TMS113"
+#endif
+#define GAME_DIR L"F:\\v113"
 #define GAME_NAME L"MapleStory.exe"
 #define DLL_NAME L"Hook.dll"
 
@@ -31,18 +37,23 @@ int main() {
 	wDllPath = exeDir + L"\\" + DLL_NAME;
 #if IS_DEV
 	wTargetPath = std::wstring(GAME_DIR) + L"\\" + GAME_NAME;
+	if (!PathExists(wTargetPath)) {
+		std::wstring msg = L"Can't find " + wTargetPath + L"\nCheck GAME_DIR in Launcher.cpp";
+		MessageBox(NULL, msg.c_str(), L"Launcher", MB_OK | MB_ICONERROR);
+		return 1;
+	}
 #else
 	wTargetPath = exeDir + L"\\" + GAME_NAME;
 	if (!PathExists(wTargetPath)) {
 		MessageBox(NULL, L"Please run in MapleStory directory", L"Launcher", MB_OK | MB_ICONINFORMATION);
 		return 1;
 	}
+#endif
 	if (!PathExists(wDllPath)) {
 		std::wstring msg = L"Can't find file " + std::wstring(DLL_NAME);
 		MessageBox(NULL, msg.c_str(), L"Launcher", MB_OK | MB_ICONERROR);
 		return 1;
 	}
-#endif
 	Injector injector(wTargetPath, wDllPath);
 	if (!injector.Run()) {
 		// 2: file not found, 5: access denied, 225: blocked by the antivirus

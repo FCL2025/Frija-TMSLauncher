@@ -46,20 +46,18 @@ Please tell me if you find any errors during login to these versions
 3. Set the `DamageSkinID` in `Config.h`
 ## How to use
 ### Debug
-1. Set `IS_DEV` is true in `Launcher.cpp`
-2. Set `GAME_DIR` to MapleStory directory
+1. Set `GAME_DIR` in `Launcher.cpp` to MapleStory directory
+2. Set `Launcher` as the startup project
 3. Set options in `Config.h`, and server address, port and window title in `Hook.ini`
-4. Build solution with `Debug x86` mode, debug log is enabled automatically
-5. Put `Hook.ini` next to `Hook.dll`
-6. Run it in Visual Studio will inject hook by remote
-7. Recommend using [DebugView](https://learn.microsoft.com/en-us/sysinternals/downloads/debugview) to see debug log
+4. Select `Debug x86` and press F5 (run Visual Studio as administrator). It builds both projects and starts the client in `GAME_DIR` with the new `Hook.dll`
+5. The `Hook.ini` in the `Debug` folder is used, not the one in MapleStory directory
+6. Debug log is enabled automatically. Recommend using [DebugView](https://learn.microsoft.com/en-us/sysinternals/downloads/debugview) to see debug log
 
 ### Release
-1. Set `IS_DEV` is false in `Launcher.cpp`
-2. Build solution with `Release x86` mode
-3. Put `Launcher.exe`, `Hook.dll` and `Hook.ini` into MapleStory directory. The computer needs the [Visual C++ Redistributable x86](https://aka.ms/vs/17/release/vc_redist.x86.exe)
-4. Set server address, port and window title in `Hook.ini`, no need to rebuild
-5. Run `Launcher.exe` to connect login server
+1. Build solution with `Release x86` mode
+2. Put `Launcher.exe`, `Hook.dll` and `Hook.ini` into MapleStory directory. The computer needs the [Visual C++ Redistributable x86](https://aka.ms/vs/17/release/vc_redist.x86.exe)
+3. Set server address, port and window title in `Hook.ini`, no need to rebuild
+4. Run `Launcher.exe` to connect login server
 
 ## Credits
 - Special thanks to [zhyonc](https://github.com/zhyonc), the author of the original project [TMSLauncher](https://github.com/zhyonc/TMSLauncher)
