@@ -8,6 +8,8 @@
 #include "Logo.h"
 #include "Network.h"
 #include "ResMan.h"
+#include "Resolution.h"
+#include "SysOpt.h"
 #include "Wnd.h"
 
 #include "Resources/Config.h"
@@ -91,6 +93,10 @@ namespace {
 			// Login UI is loaded
 			if (Config::IsRemoveLoginButtons && !LoginUI::RemoveButtons(gMapleR)) {
 				DEBUG(L"Unable to remove login buttons");
+			}
+			// Enter field, or choose a resolution in the system option window
+			if (Config::IsChangeResolution && !(Resolution::Hook() && SysOpt::Hook())) {
+				DEBUG(L"Unable to add the resolution option");
 			}
 			if (!AntiCheat::RemoveRenderFrameCheck(gMapleR)) {
 				DEBUG(L"Unable to remove Render Frame Check");

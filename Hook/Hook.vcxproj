@@ -123,7 +123,11 @@
     <ClInclude Include="Logo.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="ResMan.h" />
+    <ClInclude Include="Gr2D.h" />
+    <ClInclude Include="Resolution.h" />
+    <ClInclude Include="SysOpt.h" />
     <ClInclude Include="resource.h" />
+    <ClInclude Include="Resources\ResolutionTable.h" />
     <ClInclude Include="Resources\AOBList.h" />
     <ClInclude Include="Resources\Config.h" />
     <ClInclude Include="Wnd.h" />
@@ -144,6 +148,9 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="ResMan.cpp" />
+    <ClCompile Include="Gr2D.cpp" />
+    <ClCompile Include="Resolution.cpp" />
+    <ClCompile Include="SysOpt.cpp" />
     <ClCompile Include="Wnd.cpp" />
     <ClCompile Include="dllmain.cpp" />
     <ClCompile Include="Network.cpp" />

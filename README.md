@@ -9,6 +9,7 @@ TW MapleStory v113-v194 Launcher
 - Skip opening logo(optional): Set `IsSkipLogo` in `Config.h`, TMS113 only
 - Remove login buttons(optional): Find account, find password, soft keyboard, join and official website. Set `IsRemoveLoginButtons` in `Config.h`, TMS113 only
 - Show every cash shop item: The Frija-v113 server only sends the items that are not for sale, so the shop no longer depends on the packet size, TMS113 only
+- Choose the resolution in the system option window: 800*600, 1024*720, 1280*768, 1600*900, FHD, 2K and 4K, takes effect at once. The background is `UI2.wz/UIWindowNew.img/SysOpt/backgrnd`; without it the window stays as it was. Login, cash shop and auction are always 800*600. Set `IsChangeResolution` in `Config.h`, TMS113 only
 - Remove locale check: Still displays unknown text
 - Redirect: Modify connection ip and port or resolve remote domain
 - Send connection key to server(optional)：Avoid using cmd bat to connect login server

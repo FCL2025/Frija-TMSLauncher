@@ -30,4 +30,7 @@ namespace Config {
 	// LoginUI
 	// Remove find account, find password, soft keyboard, join and official website, TMS113 only
 	const bool IsRemoveLoginButtons = true;
+	// Resolution
+	// Add a resolution combo box to the system option window, TMS113 only. Needs UI2.wz
+	const bool IsChangeResolution = true;
 } 
