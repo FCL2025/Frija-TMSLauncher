@@ -150,6 +150,9 @@
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Hook.rc" />
+    <ResourceCompile Include="..\Version.rc">
+      <PreprocessorDefinitions>VERSION_HOOK;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
     <Image Include="icon.ico" />

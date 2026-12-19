@@ -86,6 +86,9 @@
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Launcher.rc" />
+    <ResourceCompile Include="..\Version.rc">
+      <PreprocessorDefinitions>VERSION_LAUNCHER;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
     <Image Include="icon.ico" />

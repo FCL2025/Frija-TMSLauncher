@@ -1,0 +1,51 @@
+// Version shown in the file properties of Launcher.exe and Hook.dll.
+// Both projects compile this file. Keep the numbers equal to the release tag.
+#include <windows.h>
+
+#define VERSION_MAJOR 1
+#define VERSION_MINOR 0
+#define VERSION_PATCH 1
+
+#define STR2(x) #x
+#define STR(x) STR2(x)
+#define VERSION_STRING STR(VERSION_MAJOR) "." STR(VERSION_MINOR) "." STR(VERSION_PATCH)
+
+// Set per project in the .vcxproj
+#ifdef VERSION_HOOK
+#define VERSION_FILE_NAME "Hook.dll"
+#define VERSION_DESCRIPTION "Frija-TMSLauncher Hook"
+#define VERSION_FILE_TYPE VFT_DLL
+#else
+#define VERSION_FILE_NAME "Launcher.exe"
+#define VERSION_DESCRIPTION "Frija-TMSLauncher"
+#define VERSION_FILE_TYPE VFT_APP
+#endif
+
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH, 0
+PRODUCTVERSION VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH, 0
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VERSION_FILE_TYPE
+FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040404B0"
+        BEGIN
+            VALUE "FileDescription", VERSION_DESCRIPTION
+            VALUE "FileVersion", VERSION_STRING
+            VALUE "InternalName", VERSION_FILE_NAME
+            VALUE "OriginalFilename", VERSION_FILE_NAME
+            VALUE "ProductName", "Frija-TMSLauncher"
+            VALUE "ProductVersion", VERSION_STRING
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0404, 0x04B0
+    END
+END
