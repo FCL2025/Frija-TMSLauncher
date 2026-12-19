@@ -121,6 +121,39 @@ namespace {
 		return !IS_INTRESOURCE(lpClassName) && strstr(lpClassName, name) != nullptr;
 	}
 
+	// The taskbar reads the icon as soon as the window appears. If the client doesn't answer it,
+	// it falls back to the class icon and keeps it: WM_SETICON alone only changes the title bar
+	template <typename T>
+	void SetClassIcon(T& wndClass) {
+		HICON hIcon = Wnd::GetIcon(false);
+		if (hIcon == NULL) {
+			DEBUG(L"Unable to load the class icon");
+			return;
+		}
+		wndClass.hIcon = hIcon;
+	}
+
+	static auto _RegisterClassA = decltype(&RegisterClassA)(GetProcAddress(GetModuleHandleW(L"USER32"), "RegisterClassA"));
+	ATOM WINAPI RegisterClassA_Hook(const WNDCLASSA* lpWndClass) {
+		if (lpWndClass && IsWindowClass(lpWndClass->lpszClassName, "MapleStoryClass")) {
+			WNDCLASSA wndClass = *lpWndClass;
+			SetClassIcon(wndClass);
+			return _RegisterClassA(&wndClass);
+		}
+		return _RegisterClassA(lpWndClass);
+	}
+
+	static auto _RegisterClassExA = decltype(&RegisterClassExA)(GetProcAddress(GetModuleHandleW(L"USER32"), "RegisterClassExA"));
+	ATOM WINAPI RegisterClassExA_Hook(const WNDCLASSEXA* lpWndClass) {
+		if (lpWndClass && lpWndClass->cbSize == sizeof(WNDCLASSEXA) && IsWindowClass(lpWndClass->lpszClassName, "MapleStoryClass")) {
+			WNDCLASSEXA wndClass = *lpWndClass;
+			SetClassIcon(wndClass);
+			wndClass.hIconSm = Wnd::GetIcon(true);
+			return _RegisterClassExA(&wndClass);
+		}
+		return _RegisterClassExA(lpWndClass);
+	}
+
 	static auto _CreateWindowExA = decltype(&CreateWindowEx)(GetProcAddress(GetModuleHandleW(L"USER32"), "CreateWindowExA"));
 	HWND WINAPI CreateWindowExA_Hook(DWORD dwExStyle, LPCTSTR lpClassName, LPCTSTR lpWindowName, DWORD dwStyle, int x, int y, int nWidth, int nHeight, HWND hWndParent, HMENU hMenu, HINSTANCE hInstance, LPVOID lpParam) {
 		// AOB 68 00 00 04 80
@@ -171,6 +204,8 @@ namespace Hook {
 	void Install() {
 		bool ok = SHOOK(true, &_GetStartupInfoA, GetStartupInfoA_Hook) &&
 			SHOOK(true, &_CreateMutexA, CreateMutexA_Hook) &&
+			SHOOK(true, &_RegisterClassA, RegisterClassA_Hook) &&
+			SHOOK(true, &_RegisterClassExA, RegisterClassExA_Hook) &&
 			SHOOK(true, &_CreateWindowExA, CreateWindowExA_Hook) &&
 			SHOOK(true, &_ImmAssociateContext, ImmAssociateContext_Hook);
 		if (!ok) {
@@ -181,6 +216,8 @@ namespace Hook {
 	void Uninstall() {
 		bool ok = SHOOK(false, &_GetStartupInfoA, GetStartupInfoA_Hook) &&
 			SHOOK(false, &_CreateMutexA, CreateMutexA_Hook) &&
+			SHOOK(false, &_RegisterClassA, RegisterClassA_Hook) &&
+			SHOOK(false, &_RegisterClassExA, RegisterClassExA_Hook) &&
 			SHOOK(false, &_CreateWindowExA, CreateWindowExA_Hook) &&
 			SHOOK(false, &_ImmAssociateContext, ImmAssociateContext_Hook);
 		if (!ok) {

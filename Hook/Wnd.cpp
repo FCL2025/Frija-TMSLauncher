@@ -22,23 +22,26 @@ namespace Wnd {
 		dwStyle |= WS_MINIMIZEBOX;
 	}
 
-	void SetIcon(HWND hWnd) {
+	HICON GetIcon(bool isSmall) {
 		HMODULE hModule = nullptr;
 		if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-			reinterpret_cast<LPCWSTR>(&SetIcon), &hModule)) {
-			DEBUG(L"Unable to get the module of the window icon");
-			return;
+			reinterpret_cast<LPCWSTR>(&GetIcon), &hModule)) {
+			return NULL;
 		}
-		auto apply = [&](WPARAM type, int cx, int cy) {
-			HANDLE hIcon = LoadImageW(hModule, MAKEINTRESOURCEW(IDI_GAME_ICON), IMAGE_ICON, GetSystemMetrics(cx), GetSystemMetrics(cy), LR_SHARED);
-			if (hIcon == nullptr) {
+		int cx = GetSystemMetrics(isSmall ? SM_CXSMICON : SM_CXICON);
+		int cy = GetSystemMetrics(isSmall ? SM_CYSMICON : SM_CYICON);
+		return static_cast<HICON>(LoadImageW(hModule, MAKEINTRESOURCEW(IDI_GAME_ICON), IMAGE_ICON, cx, cy, LR_SHARED));
+	}
+
+	void SetIcon(HWND hWnd) {
+		for (bool isSmall : { false, true }) {
+			HICON hIcon = GetIcon(isSmall);
+			if (hIcon == NULL) {
 				DEBUG(L"Unable to load the window icon");
-				return;
+				continue;
 			}
 			// Not SendMessage: the client's window procedure doesn't need to see this message
-			DefWindowProcA(hWnd, WM_SETICON, type, reinterpret_cast<LPARAM>(hIcon));
-		};
-		apply(ICON_BIG, SM_CXICON, SM_CYICON); // Taskbar and Alt+Tab
-		apply(ICON_SMALL, SM_CXSMICON, SM_CYSMICON); // Title bar
+			DefWindowProcA(hWnd, WM_SETICON, isSmall ? ICON_SMALL : ICON_BIG, reinterpret_cast<LPARAM>(hIcon));
+		}
 	}
 }
