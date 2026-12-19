@@ -69,6 +69,12 @@
     <ClInclude Include="com\archive.h">
       <Filter>Header Files\com</Filter>
     </ClInclude>
+    <ClInclude Include="CashShop.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="LoginUI.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="Logo.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -105,6 +111,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="DamageSkin.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CashShop.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="LoginUI.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Logo.cpp">

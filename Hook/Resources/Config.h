@@ -27,4 +27,7 @@ namespace Config {
 	// Logo
 	// Skip the opening logo, TMS113 only
 	const bool IsSkipLogo = true;
+	// LoginUI
+	// Remove find account, find password, soft keyboard, join and official website, TMS113 only
+	const bool IsRemoveLoginButtons = true;
 } 

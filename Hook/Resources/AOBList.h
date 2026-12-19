@@ -67,7 +67,25 @@ const std::wstring AOB_Scan_Window_Mode = L"C7 ?? ?? 10 00 00 00 6A 03";
 const std::wstring AOB_Scan_CLogo__Update = L"56 8B F1 83 7E 30 00 57 75 09 FF 15 ?? ?? ?? ?? 89 46 30 FF 15 ?? ?? ?? ?? 8B F8 8B 46 34 85 C0 74 14 2B F8 81 FF DC 05 00 00 76 07 8B CE E8"; // TMS113
 #pragma endregion
 
+#pragma region LoginUI
+// push decClickArea, push top, push left, push id, push esi, call CCtrlButton::CreateCtrl
+// Every pattern must end with the call, LoginUI::RemoveButtons replaces it
+const std::array<std::wstring, 5> AOB_Scan_CUITitle__OnCreate_Buttons = {
+	L"6A 00 6A 41 6A 78 68 EA 03 00 00 56 FF 50 20", // Find account, TMS113
+	L"6A 00 6A 41 68 B9 00 00 00 68 EB 03 00 00 56 FF 50 20", // Find password, TMS113
+	L"6A 00 6A 41 68 F0 00 00 00 68 EF 03 00 00 56 FF 50 20", // Soft keyboard, TMS113
+	L"6A 00 6A 70 6A 0E 68 EC 03 00 00 56 FF 50 20", // Join, TMS113
+	L"6A 00 6A 70 6A 72 68 ED 03 00 00 56 FF 50 20", // Official website, TMS113
+};
+#pragma endregion
+
+#pragma region CashShop
+// 342C is the offset of the commodity list in CWvsContext, CashShop.cpp uses the same one
+const std::wstring AOB_Scan_CWvsContext__SetSaleInfo = L"B8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 81 EC 5C 04 00 00 53 8B D9 56 8D 8B 30 34 00 00 57 89 5D DC 89 4D D0 E8 ?? ?? ?? ?? 83 65 F0 00 8B 83 2C 34 00 00"; // TMS113
+#pragma endregion
+
 #pragma region Code
 const std::wstring AOB_Code_Ret = L"31 C0 C3"; // xor eax,eax ret
 const std::wstring AOB_Code_Ret1 = L"B8 01 00 00 00 C3"; // mov eax, 1 retn
+const std::wstring AOB_Code_Pop_CreateCtrl_Args = L"83 C4 18"; // add esp, 18 (6 arguments)
 #pragma endregion

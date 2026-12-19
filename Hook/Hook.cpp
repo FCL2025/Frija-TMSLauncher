@@ -1,8 +1,10 @@
 #include "pch.h"
 #include "AntiCheat.h"
+#include "CashShop.h"
 #include "DamageCap.h"
 #include "DamageSkin.h"
 #include "Hook.h"
+#include "LoginUI.h"
 #include "Logo.h"
 #include "Network.h"
 #include "ResMan.h"
@@ -87,12 +89,19 @@ namespace {
 				DEBUG(L"Unable to skip logo");
 			}
 			// Login UI is loaded
+			if (Config::IsRemoveLoginButtons && !LoginUI::RemoveButtons(gMapleR)) {
+				DEBUG(L"Unable to remove login buttons");
+			}
 			if (!AntiCheat::RemoveRenderFrameCheck(gMapleR)) {
 				DEBUG(L"Unable to remove Render Frame Check");
 			}
 			// Select character
 			if (!AntiCheat::RemoveEnterFieldCheck(gMapleR)) {
 				DEBUG(L"Unable to remove Enter Field Check");
+			}
+			// Enter cash shop
+			if (!CashShop::HookSaleInfo(gMapleR)) {
+				DEBUG(L"Unable to hook cash shop sale info");
 			}
 			// Exit game
 			if (!AntiCheat::RemoveTerminationError(gMapleR)) {
