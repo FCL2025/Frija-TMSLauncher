@@ -76,6 +76,19 @@ namespace ResMan {
 		return vResult;
 	}
 
+	bool Exists(const wchar_t* sPath) {
+		// The method behind IWzResMan::GetObjectA, which turns its result into an exception
+		typedef HRESULT(__stdcall* GetObject_t)(void* pThis, BSTR sPath, VARIANT vParam, VARIANT vAux, VARIANT* pResult);
+		const size_t kGetObjectSlot = 0x1C / sizeof(void*);
+		void* pResMan = GetResMan();
+		if (pResMan == nullptr) {
+			return true;
+		}
+		const GetObject_t pGetObject = (*reinterpret_cast<GetObject_t**>(pResMan))[kGetObjectSlot];
+		_variant_t vResult;
+		return SUCCEEDED(pGetObject(pResMan, _bstr_t(sPath), vtMissing, vtMissing, &vResult)) && vResult.vt != VT_EMPTY;
+	}
+
 	IUnknown* GetUnknown(_variant_t* tagVar) {
 		if (tagVar->vt == VT_EMPTY) {
 			return nullptr;

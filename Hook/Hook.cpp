@@ -2,6 +2,7 @@
 #include "ActionLock.h"
 #include "AntiCheat.h"
 #include "AttackLimit.h"
+#include "AvatarPath.h"
 #include "CashShop.h"
 #include "DamageCap.h"
 #include "DamageNumber.h"
@@ -147,6 +148,9 @@ namespace {
 				DEBUG(L"Unable to remove Render Frame Check");
 			}
 			// Select character
+			if (!AvatarPath::Hook()) {
+				DEBUG(L"Unable to add the hairs and faces of newer clients");
+			}
 			if (!AntiCheat::RemoveEnterFieldCheck(gMapleR)) {
 				DEBUG(L"Unable to remove Enter Field Check");
 			}

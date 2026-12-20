@@ -105,6 +105,7 @@ ServerAddr=127.0.0.1
 |---|---|
 | 傷害上限，每一擊最高 999,999,999,999,999 | 在 `Settings.ini` 設定 `tms.MaxDamage`，預設 199999，存檔後自動套用 |
 | 傷害字型，每個玩家可以不同，彼此都看得到 | GM 輸入 `!damageskin 編號` 更換自己的字型，`0` 為原本的樣子。編號列在 [`Libs/damageskins.txt`](https://github.com/FCL2025/Frija-v113/blob/master/Libs/damageskins.txt)。玩家的客戶端需要 [`Effect2.wz`](#選用的-wz-檔) |
+| 新版的髮型與臉型，客戶端沒有圖檔的編號會改用同款的第一個顏色或預設外觀，不會閃退 | 圖檔放在 [`Character2.wz`](#選用的-wz-檔) |
 | HP 與 MP 上限 999,999 | 不用設定 |
 | 攻擊力與防禦力不再限制在 1999，怪物也適用 | 不用設定。傷害仍受 `tms.MaxDamage` 限制，通常要一起調高 |
 | 商城顯示所有商品 | 不用設定 |
@@ -123,6 +124,7 @@ GM 的設定方式請看 [Frija-v113 的說明](https://github.com/FCL2025/Frija
 | `UI2.wz` | 系統選項的新欄位 | 背景圖 `UIWindowNew.img/SysOpt/backgrnd` |
 | `UI2.wz` | 加寬能力值的詳細視窗，沒有時使用原本的大小 | 背景圖 `UIWindowNew.img/Stat/backgrnd2` |
 | `Effect2.wz` | 傷害字型 | 新版結構的 `DamageSkin.img/<編號>/effect/`，內含 `NoRed0`、`NoRed1`、`NoCri0`、`NoCri1`、`NoCustom` |
+| `Character2.wz` | 新版的髮型與臉型 | `Hair/<編號>.img` 與 `Face/<編號>.img`，編號補滿 8 位數 |
 
 WZ 檔的版本必須和客戶端相同，可以用 [HaRepacker](https://github.com/lastbattle/Harepacker-resurrected) 轉換。
 
