@@ -53,15 +53,32 @@ namespace {
 	const int kRemovedY = -100;
 	const size_t kCtrlPositionOffset = 0x18; // TMS113 CCtrlWnd
 
+	// UI/StatusBar.img/base/box has two frames. The left one is for the memo icon. Nothing is ever drawn in the right one,
+	// the client covers it with the equip button, so it is only visible after the buttons have moved
+	const size_t kBoxLayerOffset = 0x930; // Drawn once, when the status bar is created
+	const int kBoxX = 0x251;
+	const int kBoxY = 0x203;
+	const int kEmptyFrameLeft = 22;
+	const int kEmptyFrameWidth = 20;
+	const int kEmptyFrameHeight = 19;
+	const DWORD kCopyBoxCall = 0x008E4F87; // call dword ptr [ecx+80h], IWzCanvas::Copy
+	const DWORD kClearColor = 0x00FFFFFF; // The only color that erases, the others are blended
+
 	const DWORD kBlinkX = 0x008F0D0E; // add edi, 26Ah
 	// and eax, -78, how much higher the messages at the lower right are because of the quick slots
 	const DWORD kMessageOffsets[] = { 0x008B13D9, 0x008B1536 };
 	const signed char kMessageOffset = -78;
 	const signed char kDockedMessageOffset = -9; // The same distance to the frame
 	const size_t kRelMoveIndex = 0x90 / sizeof(void*); // IWzVector2D
+	const size_t kCopyIndex = 0x80 / sizeof(void*); // IWzCanvas
+	const size_t kCopyExIndex = 0x84 / sizeof(void*);
+	const size_t kDrawRectangleIndex = 0x8C / sizeof(void*);
 
 	static bool bHooked = false;
 	static bool bDocked = false;
+	// The client's canvas, kept for the whole session. Never released, because the client's COM DLLs are unloaded
+	// before this one at exit
+	static IUnknown* pBox = nullptr;
 
 	template <typename T>
 	T& Field(void* pObject, size_t offset) {
@@ -88,6 +105,45 @@ namespace {
 		vMissing.scode = DISP_E_PARAMNOTFOUND;
 		typedef HRESULT(__stdcall* RelMove_t)(void* pThis, int x, int y, VARIANT vTime, VARIANT vType);
 		(*(RelMove_t**)pVector)[kRelMoveIndex](pVector, x, y, vMissing, vMissing);
+	}
+
+	HRESULT __stdcall CopyBox_Hook(IUnknown* pCanvas, int x, int y, IUnknown* pSource, VARIANT vAlpha) {
+		if (pBox == nullptr && pSource != nullptr) {
+			pSource->AddRef();
+			pBox = pSource;
+		}
+		typedef HRESULT(__stdcall* Copy_t)(IUnknown* pThis, int x, int y, IUnknown* pSource, VARIANT vAlpha);
+		return (*(Copy_t**)pCanvas)[kCopyIndex](pCanvas, x, y, pSource, vAlpha);
+	}
+
+	// TMS113 IWzGr2DLayer::Getcanvas, adds a reference
+	static auto IWzGr2DLayer__Getcanvas = reinterpret_cast<IUnknown** (__thiscall*)(void* ecx, IUnknown** ppCanvas, const VARIANT* pIndex)>(0x00427ABF);
+
+	void ShowEmptyFrame(void* pStatusBar, bool bShow) {
+		void* pLayer = Field<void*>(pStatusBar, kBoxLayerOffset);
+		if (pLayer == nullptr || pBox == nullptr) {
+			return;
+		}
+		VARIANT vIndex;
+		vIndex.vt = VT_I4;
+		vIndex.lVal = 0;
+		IUnknown* pCanvas = nullptr;
+		IWzGr2DLayer__Getcanvas(pLayer, &pCanvas, &vIndex);
+		if (pCanvas == nullptr) {
+			return;
+		}
+		const int x = kBoxX + kEmptyFrameLeft;
+		typedef HRESULT(__stdcall* DrawRectangle_t)(IUnknown* pThis, int x, int y, int w, int h, DWORD color);
+		(*(DrawRectangle_t**)pCanvas)[kDrawRectangleIndex](pCanvas, x, kBoxY, kEmptyFrameWidth, kEmptyFrameHeight, kClearColor);
+		if (bShow) {
+			VARIANT vMissing;
+			vMissing.vt = VT_ERROR;
+			vMissing.scode = DISP_E_PARAMNOTFOUND;
+			typedef HRESULT(__stdcall* CopyEx_t)(IUnknown* pThis, int x, int y, IUnknown* pSource, int alpha, int w, int h, int sx, int sy, int sw, int sh, VARIANT vAdjust);
+			(*(CopyEx_t**)pCanvas)[kCopyExIndex](pCanvas, x, kBoxY, pBox, -1, kEmptyFrameWidth, kEmptyFrameHeight,
+				kEmptyFrameLeft, 0, kEmptyFrameWidth, kEmptyFrameHeight, vMissing);
+		}
+		pCanvas->Release();
 	}
 
 	// TMS113 int __thiscall CUIStatusBar::GetShortCutIndexByPos(void *this, int x, int y), for tooltips and drag and drop
@@ -155,6 +211,7 @@ namespace {
 			{ 0x008F01F9, { 0xB8, 0x5E, 0x7D, 0xAF, 0x00, 0xE8 } },
 			{ kMessageOffsets[0] - 4, { 0x1B, 0xC0, 0x83, 0xE0, 0xB2, 0x05 } },
 			{ kMessageOffsets[1] - 4, { 0x1B, 0xC0, 0x83, 0xE0, 0xB2, 0x05 } },
+			{ kCopyBoxCall, { 0xFF, 0x91, 0x80, 0x00, 0x00, 0x00 } },
 			{ kBlinkX - 2, { 0x81, 0xC7, 0x6A, 0x02, 0x00, 0x00 } },
 		};
 		for (const Code& code : kCodes) {
@@ -175,6 +232,11 @@ namespace QuickSlot {
 	bool Hook() {
 		if (!CheckCode()) {
 			DEBUG(L"Unable to match the quick slot code of the client");
+			return false;
+		}
+		BYTE call[6] = { 0xE8, 0, 0, 0, 0, 0x90 };
+		*(DWORD*)(call + 1) = (DWORD)CopyBox_Hook - (kCopyBoxCall + 5);
+		if (!WriteCode(kCopyBoxCall, call, sizeof(call))) {
 			return false;
 		}
 		SADDR(&_CUIStatusBar__GetShortCutIndexByPos, 0x008EF738);
@@ -207,6 +269,7 @@ namespace QuickSlot {
 			MoveButton(pStatusBar, kButtonOffsets[i], nButtonX + i * kButtonSpacing, kButtonY);
 		}
 		MoveButton(pStatusBar, kToggleButtonOffset, kToggleButtonX, bDocked ? kRemovedY : kButtonY);
+		ShowEmptyFrame(pStatusBar, !bDocked);
 		// The animation on a button is a layer, for example when there are skill points left
 		for (int i = 0; i < kBlinkCount; i++) {
 			RelMove(Field<void*>(pStatusBar, kBlinkLayerOffset + i * sizeof(void*)), nButtonX + i * kButtonSpacing, kButtonY);
