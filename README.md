@@ -25,6 +25,7 @@ TW MapleStory v113-v194 Launcher
 - Fix window mode error: Allow older clients(BeforeBB) to run at the recent displays
 - Customize game window title and icon, and allow multiple game windows
 - Change max damage: Uses the max damage that the server announces, up to 999,999,999,999,999 per hit, TMS113 only. For servers that don't announce one, set `MaxDamage` in `Config.h`, up to 2,147,483,647
+- Damage skins: Uses the skins of a newer client in `Effect2.wz`, with animated pictures and the units 萬, 億 and 兆. The server decides the skin of every player, so everyone sees the skins of the others, see [DamageSkin](#damageskin), TMS113 only
 - Remove the limit of 1999 total weapon attack, magic attack and both defenses, of the player and of monsters. Raise the max damage as well, otherwise it limits every hit. Set `IsNoAttackLimit` in `Config.h`, TMS113 only
 - Use up to 4GB of memory instead of 2GB: `Launcher.exe` sets a flag in `MapleStory.exe` before the start and keeps the original file as `MapleStory.exe.2gb.bak`. Needs 64-bit Windows, TMS113 only
 - Remove CRC: Prevent client crashes after 30 seconds or upon entering field
@@ -52,9 +53,10 @@ Please tell me if you find any errors during login to these versions
 4. The wz file name format is as follows `Character.wz` `Character2.wz` ... `Character99.wz`
 5. There is no need to add wz directory in `Base.wz`
 ### DamageSkin
-1. Download [Effect2.wz](https://mega.nz/file/2kMUUJIS#_dfyDkpx9TAGC8lU8Wtj1MqK1cZL8RIQc5s6KtOybn8) and place it in the client root directory
-2. Using `HaRepacker` to set maple version of `Effect2.wz`
-3. Set the `DamageSkinID` in `Config.h`
+1. Supported version is v113
+2. Put an `Effect2.wz` with the new structure (`DamageSkin.img/<id>/effect/NoRed0`, `NoRed1`, `NoCri0`, `NoCri1`, `NoCustom`) into the client root directory. Its maple version must be the one of the client, `HaRepacker` can change it
+3. On a Frija-v113 server a GM changes the skin with `!damageskin <id>`, such as `!damageskin 319`. 0 is the original look
+4. For servers that don't send a skin, set your own one with `DamageSkinID` in `Config.h`
 ## How to use
 ### Debug
 1. Set `GAME_DIR` in `Launcher.cpp` to MapleStory directory

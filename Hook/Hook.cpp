@@ -4,6 +4,7 @@
 #include "AttackLimit.h"
 #include "CashShop.h"
 #include "DamageCap.h"
+#include "DamageNumber.h"
 #include "DamageSkin.h"
 #include "DoubleJump.h"
 #include "HighAddress.h"
@@ -29,7 +30,6 @@
 namespace {
 	static Rosemary gMapleR;
 	static bool bGetStartupInfoALoaded = false;
-	static bool bImmAssociateContextLoaded = false;
 
 	// Make sure the executable unpacks itself.
 	bool IsEXECaller(void* pReturnAddress) {
@@ -139,6 +139,9 @@ namespace {
 				DEBUG(L"Unable to hook the jump key");
 			}
 			// Attack
+			if (!DamageNumber::Hook() || !DamageSkin::Hook(Config::DamageSkinID)) {
+				DEBUG(L"Unable to add the damage skins");
+			}
 			if (Config::IsNoMeleeSwing && !MeleeSwing::Remove()) {
 				DEBUG(L"Unable to remove the melee swing");
 			}
@@ -250,16 +253,6 @@ namespace {
 
 	static auto _ImmAssociateContext = decltype(&ImmAssociateContext)(GetProcAddress(GetModuleHandleW(L"IMM32"), "ImmAssociateContext"));
 	HIMC WINAPI ImmAssociateContext_Hook(HWND hWnd, HIMC hIMC) {
-		// Call by CWndMan::CWndMan<-CWvsApp::CreateWndManager after CWvsApp::InitializeGameData in CWvsApp::SetUp 
-		if (!bImmAssociateContextLoaded) {
-			// TODO
-			bImmAssociateContextLoaded = true;
-			if (Config::DamageSkinID > 0) {
-				if (!DamageSkin::ApplyLocally(Config::DamageSkinID)) {
-					DEBUG(L"Unable to apply Damage Skin");
-				}
-			}
-		}
 		// Enable IME input
 		HIMC overrideHIMC = ImmGetContext(hWnd);
 		ImmSetOpenStatus(overrideHIMC, TRUE);

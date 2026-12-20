@@ -8,7 +8,10 @@ namespace DamageNumber {
 		kOwnerCount
 	};
 
+	// Finds the owner of every number, also for DamageSkin. Can be called more than once
 	bool Hook();
+	// Lets the player hide numbers
+	bool AddOptions();
 
 	bool IsVisible(Owner owner);
 	// Numbers that are already on the screen stay until they are gone

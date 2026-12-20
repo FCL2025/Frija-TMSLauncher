@@ -39,6 +39,7 @@ enum CANVAS_ALPHATYPE {
 
 
 struct IWzCanvas;
+struct IWzProperty;
 
 DECLARE_INTERFACE_IID_(IWzRawCanvasAllocator, IUnknown, "58003396-b7c8-4ef4-a863-7622b90b956c") {
 	BEGIN_INTERFACE;
@@ -139,7 +140,7 @@ DECLARE_INTERFACE_IID_(IWzCanvas, IWzSerialize, "7600dc6c-9328-4bff-9624-5b0f5c0
 	STDMETHOD(put_magLevel)(THIS_ int) PURE;
 	STDMETHOD(raw_GetSnapshotU)(THIS_ unsigned int*, unsigned int*, unsigned int*, unsigned int*, int*, int*) PURE;
 	STDMETHOD(raw_GetSnapshot)(THIS_ int*, int*, int*, int*, int*, int*) PURE;
-	//STDMETHOD(get_property)(THIS_ IWzProperty**) PURE;
+	STDMETHOD(get_property)(THIS_ IWzProperty**) PURE;
 	STDMETHOD(get_cx)(THIS_ int*) PURE;
 	STDMETHOD(put_cx)(THIS_ int) PURE;
 	STDMETHOD(get_cy)(THIS_ int*) PURE;

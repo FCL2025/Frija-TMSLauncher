@@ -24,7 +24,8 @@ namespace Config {
 	// To prevent WZ file unpacking, it's recommended to save MapleWZKey greater than 2000
 	const unsigned int MapleWZKey = 0;
 	// DamageSkin
-	const unsigned int DamageSkinID = 0;
+	// Your own damage skin on a server that doesn't send one, TMS113 only. Needs Effect2.wz, 0 keeps the original look
+	const int DamageSkinID = 0;
 	// DamageCap
 	// Max damage on a server that doesn't announce its own, TMS113 only. Up to 2147483647, 0 keeps the original value
 	const double MaxDamage = 0;

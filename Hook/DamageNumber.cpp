@@ -1,5 +1,7 @@
 #include "pch.h"
+#include "DamageCap.h"
 #include "DamageNumber.h"
+#include "DamageSkin.h"
 
 #include <map>
 
@@ -17,7 +19,8 @@ namespace {
 	const size_t kCharacterIdOffset = 0xF04; // CUser
 	const size_t kSummonOwnerOffset = 0xB0; // CSummoned, the CUser
 	const size_t kCharacterDataOffset = 0x2084; // CWvsContext
-	const int kHealColor = 1; // 0 is damage of a monster, 2 is damage of a character
+	const int kMobColor = 0;
+	const int kHealColor = 1; // 2 is damage of a character
 
 	// The status of a monster has the value, the skill that caused it and the end time
 	const size_t kPoisonOffset = 0x21C; // CMob
@@ -40,6 +43,7 @@ namespace {
 
 	static bool bVisible[DamageNumber::kOwnerCount] = { true, true };
 	static bool bLoaded = false;
+	static bool bOptions = false; // Without the check boxes nobody could show the numbers again
 
 	template <typename T>
 	T& Field(void* pObject, size_t offset) {
@@ -63,31 +67,37 @@ namespace {
 		}
 	}
 
-	// Every number shown inside a scope belongs to its owner, outside of them to the player.
+	// Every number shown inside a scope belongs to the character with this id, outside of them to the player.
 	// The destructor also runs when the client throws
-	static bool bOthers = false;
+	const DWORD kPlayer = 0;
+	const DWORD kUnknownCharacter = MAXDWORD; // Somebody else
+	static DWORD dwOwner = kPlayer;
 
 	class Scope {
 	public:
-		explicit Scope(bool bNew) : bOld(bOthers) {
-			bOthers = bNew;
+		explicit Scope(DWORD dwCharacterId) : dwOld(dwOwner) {
+			dwOwner = dwCharacterId;
 		}
 		~Scope() {
-			bOthers = bOld;
+			dwOwner = dwOld;
 		}
 		Scope(const Scope&) = delete;
 		Scope& operator=(const Scope&) = delete;
 	private:
-		const bool bOld;
+		const DWORD dwOld;
 	};
+
+	DWORD GetPlayerId() {
+		return gUserLocal == nullptr ? kPlayer : Field<DWORD>(gUserLocal, kCharacterIdOffset);
+	}
+
+	bool IsOther() {
+		return dwOwner != kPlayer && dwOwner != GetPlayerId();
+	}
 
 	bool IsHidden() {
 		Load();
-		return !bVisible[bOthers ? DamageNumber::kOthers : DamageNumber::kSelf];
-	}
-
-	bool IsOtherCharacter(DWORD dwCharacterId) {
-		return dwCharacterId != 0 && gUserLocal != nullptr && Field<DWORD>(gUserLocal, kCharacterIdOffset) != dwCharacterId;
+		return bOptions && !bVisible[IsOther() ? DamageNumber::kOthers : DamageNumber::kSelf];
 	}
 
 	// TMS113 int __thiscall CSkillInfo::GetSkillLevel(CSkillInfo *this, CharacterData *pCharacter, int nSkillID, SKILLENTRY **ppSkill)
@@ -136,24 +146,46 @@ namespace {
 		casters.erase(casters.lower_bound(StatusKey(pMob, 0)), casters.upper_bound(StatusKey(pMob, MAXDWORD)));
 	}
 
-	bool IsOtherStatus(void* pMob, DWORD dwSkillId) {
+	DWORD GetStatusOwner(void* pMob, DWORD dwSkillId) {
 		const auto it = casters.find(StatusKey(pMob, dwSkillId));
-		return it != casters.end() ? IsOtherCharacter(it->second) : !HasSkill(dwSkillId);
+		return it != casters.end() ? it->second : HasSkill(dwSkillId) ? kPlayer : kUnknownCharacter;
 	}
 
 #pragma region Number
+	// Only the damage of a monster has a skin: not what a character takes, and not the fields with their own rules.
+	// The calls in CMob::ShowDamage
+	const DWORD kMobNumberCall = 0x0069BCF8;
+	const DWORD kMobMissCall = 0x0069BCDF;
+
+	bool IsMobDamage(void* pReturnAddress, DWORD dwCall, int nColor) {
+		return (DWORD)pReturnAddress == dwCall + 5 && nColor == kMobColor;
+	}
+
+	DWORD GetOwnerId() {
+		return IsOther() ? dwOwner : GetPlayerId();
+	}
+
 	// TMS113 void __thiscall CAnimationDisplayer::Effect_HP(void *this, int x, int y, int nValue, int nColor, int bCritical)
+	const DWORD kEffectHP = 0x004381F0;
 	static void(__thiscall* _Effect_HP)(void* ecx, int x, int y, int nValue, int nColor, int bCritical) = nullptr;
 	void __fastcall Effect_HP_Hook(void* ecx, void* edx, int x, int y, int nValue, int nColor, int bCritical) {
-		if (nColor == kHealColor || !IsHidden()) {
+		if (nColor != kHealColor && IsHidden()) {
+			return;
+		}
+		if (!IsMobDamage(_ReturnAddress(), kMobNumberCall, nColor) ||
+			!DamageSkin::ShowNumber(ecx, GetOwnerId(), !IsOther(), x, y, DamageCap::Decode(nValue), bCritical != 0)) {
 			_Effect_HP(ecx, x, y, nValue, nColor, bCritical);
 		}
 	}
 
 	// TMS113 void __thiscall CAnimationDisplayer::Effect_Miss(void *this, int x, int y, int nColor)
+	const DWORD kEffectMiss = 0x00438EC9;
 	static void(__thiscall* _Effect_Miss)(void* ecx, int x, int y, int nColor) = nullptr;
 	void __fastcall Effect_Miss_Hook(void* ecx, void* edx, int x, int y, int nColor) {
-		if (!IsHidden()) {
+		if (IsHidden()) {
+			return;
+		}
+		if (!IsMobDamage(_ReturnAddress(), kMobMissCall, nColor) || !DamageSkin::ShowMiss(ecx, GetOwnerId(), !IsOther(), x, y)) {
 			_Effect_Miss(ecx, x, y, nColor);
 		}
 	}
@@ -165,7 +197,7 @@ namespace {
 		DWORD, DWORD, DWORD, DWORD, DWORD, DWORD) = nullptr;
 	void __fastcall CMob__OnHit_Hook(void* ecx, void* edx, DWORD dwCharacterId, DWORD a2, DWORD a3, DWORD a4, DWORD a5, DWORD a6, DWORD a7,
 		DWORD a8, DWORD a9, DWORD a10, DWORD a11, DWORD a12, DWORD a13) {
-		Scope scope(IsOtherCharacter(dwCharacterId));
+		Scope scope(dwCharacterId);
 		_CMob__OnHit(ecx, dwCharacterId, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13);
 	}
 
@@ -181,12 +213,12 @@ namespace {
 
 	template <size_t nStatusOffset>
 	void __fastcall ShowStatusDamage_Hook(void* ecx, void* edx, int nDamage, int nAttackIdx, int bCritical, int bHalfHeight) {
-		Scope scope(IsOtherStatus(ecx, Field<DWORD>(ecx, nStatusOffset + sizeof(DWORD))));
+		Scope scope(GetStatusOwner(ecx, Field<DWORD>(ecx, nStatusOffset + sizeof(DWORD))));
 		CMob__ShowDamage(ecx, nDamage, nAttackIdx, bCritical, bHalfHeight);
 	}
 
 	void __fastcall ShowBurnedDamage_Hook(void* ecx, void* edx, int nDamage, int nAttackIdx, int bCritical, int bHalfHeight) {
-		Scope scope(IsOtherStatus(ecx, kFlamethrower));
+		Scope scope(GetStatusOwner(ecx, kFlamethrower));
 		CMob__ShowDamage(ecx, nDamage, nAttackIdx, bCritical, bHalfHeight);
 	}
 
@@ -223,7 +255,7 @@ namespace {
 		const DWORD dwCaster = dwPacketCaster;
 		dwPacketCaster = 0;
 		const bool bOwnWeb = Field<DWORD>(ecx, kWebOffset) != 0 && HasSkill(Field<DWORD>(ecx, kWebOffset + sizeof(DWORD)));
-		Scope scope(dwCaster != 0 ? IsOtherCharacter(dwCaster) : !bOwnWeb);
+		Scope scope(dwCaster != 0 ? dwCaster : bOwnWeb ? kPlayer : kUnknownCharacter);
 		CMob__ShowDamage(ecx, nDamage, nAttackIdx, bCritical, bHalfHeight);
 	}
 #pragma endregion
@@ -232,14 +264,14 @@ namespace {
 	// TMS113 void __thiscall CUser::MakeIncDecHPEffect(CUser *this, int nDelta)
 	static void(__thiscall* _CUser__MakeIncDecHPEffect)(void* ecx, int nDelta) = nullptr;
 	void __fastcall CUser__MakeIncDecHPEffect_Hook(void* ecx, void* edx, int nDelta) {
-		Scope scope(IsOtherCharacter(Field<DWORD>(ecx, kCharacterIdOffset)));
+		Scope scope(Field<DWORD>(ecx, kCharacterIdOffset));
 		_CUser__MakeIncDecHPEffect(ecx, nDelta);
 	}
 
 	// TMS113 void __thiscall CUser::OnEffect(CUser *this, CInPacket *iPacket), one of the effects is a miss
 	static void(__thiscall* _CUser__OnEffect)(void* ecx, void* iPacket) = nullptr;
 	void __fastcall CUser__OnEffect_Hook(void* ecx, void* edx, void* iPacket) {
-		Scope scope(IsOtherCharacter(Field<DWORD>(ecx, kCharacterIdOffset)));
+		Scope scope(Field<DWORD>(ecx, kCharacterIdOffset));
 		_CUser__OnEffect(ecx, iPacket);
 	}
 
@@ -247,7 +279,7 @@ namespace {
 	static void(__thiscall* _CSummoned__MakeIncDecHPEffect)(void* ecx, int nDelta) = nullptr;
 	void __fastcall CSummoned__MakeIncDecHPEffect_Hook(void* ecx, void* edx, int nDelta) {
 		void* pOwner = Field<void*>(ecx, kSummonOwnerOffset);
-		Scope scope(pOwner != nullptr && IsOtherCharacter(Field<DWORD>(pOwner, kCharacterIdOffset)));
+		Scope scope(pOwner != nullptr ? Field<DWORD>(pOwner, kCharacterIdOffset) : kPlayer);
 		_CSummoned__MakeIncDecHPEffect(ecx, nDelta);
 	}
 #pragma endregion
@@ -285,8 +317,8 @@ namespace {
 			DWORD dwAddress;
 			BYTE code[5];
 		} functions[] = {
-			{ 0x004381F0, { 0xB8, 0x6F, 0x35, 0xAA, 0x00 } },
-			{ 0x00438EC9, { 0xB8, 0x9C, 0x35, 0xAA, 0x00 } },
+			{ kEffectHP, { 0xB8, 0x6F, 0x35, 0xAA, 0x00 } },
+			{ kEffectMiss, { 0xB8, 0x9C, 0x35, 0xAA, 0x00 } },
 			{ 0x0069B616, { 0xB8, 0xEC, 0xBF, 0xAC, 0x00 } },
 			{ 0x0069ED3C, { 0xB8, 0x34, 0xC3, 0xAC, 0x00 } },
 			{ 0x006A2860, { 0x55, 0x8B, 0xEC, 0x83, 0xEC } },
@@ -306,12 +338,10 @@ namespace {
 				return false;
 			}
 		}
-		return true;
+		return IsCallTo(kMobNumberCall, kEffectHP) && IsCallTo(kMobMissCall, kEffectMiss);
 	}
-}
 
-namespace DamageNumber {
-	bool Hook() {
+	bool Install() {
 		if (!CheckClient()) {
 			DEBUG(L"Unable to match the damage number functions of the client");
 			return false;
@@ -321,8 +351,8 @@ namespace DamageNumber {
 				return false;
 			}
 		}
-		SADDR(&_Effect_HP, 0x004381F0);
-		SADDR(&_Effect_Miss, 0x00438EC9);
+		SADDR(&_Effect_HP, kEffectHP);
+		SADDR(&_Effect_Miss, kEffectMiss);
 		SADDR(&_CMob__OnHit, 0x0069B616);
 		SADDR(&_CMob__OnStatSet, 0x0069ED3C);
 		SADDR(&_CMob__SetTemporaryStat, 0x006A2860);
@@ -339,6 +369,18 @@ namespace DamageNumber {
 			SHOOK(true, &_CUser__MakeIncDecHPEffect, CUser__MakeIncDecHPEffect_Hook) &&
 			SHOOK(true, &_CUser__OnEffect, CUser__OnEffect_Hook) &&
 			SHOOK(true, &_CSummoned__MakeIncDecHPEffect, CSummoned__MakeIncDecHPEffect_Hook);
+	}
+}
+
+namespace DamageNumber {
+	bool Hook() {
+		static const bool bHooked = Install();
+		return bHooked;
+	}
+
+	bool AddOptions() {
+		bOptions = Hook();
+		return bOptions;
 	}
 
 	bool IsVisible(Owner owner) {

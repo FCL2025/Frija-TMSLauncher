@@ -503,7 +503,7 @@ namespace SysOpt {
 	}
 
 	bool HookDamageNumber() {
-		bDamageNumber = HookDraw() && DamageNumber::Hook();
+		bDamageNumber = HookDraw() && DamageNumber::AddOptions();
 		return bDamageNumber;
 	}
 }
