@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "ActionLock.h"
 #include "AntiCheat.h"
+#include "AttackLimit.h"
 #include "CashShop.h"
 #include "DamageCap.h"
 #include "DamageSkin.h"
@@ -88,6 +89,9 @@ namespace {
 			}
 			if (!DamageCap::Hook(Config::MaxDamage)) {
 				DEBUG(L"Unable to change the damage cap");
+			}
+			if (Config::IsNoAttackLimit && !AttackLimit::Remove()) {
+				DEBUG(L"Unable to remove the attack limit");
 			}
 			// Game window is loaded
 			if (!Wnd::FixWindowMode(gMapleR)) {

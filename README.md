@@ -25,6 +25,7 @@ TW MapleStory v113-v194 Launcher
 - Fix window mode error: Allow older clients(BeforeBB) to run at the recent displays
 - Customize game window title and icon, and allow multiple game windows
 - Change max damage: Uses the max damage that the server announces, up to 999,999,999,999,999 per hit, TMS113 only. For servers that don't announce one, set `MaxDamage` in `Config.h`, up to 2,147,483,647
+- Remove the limit of 1999 total weapon attack: Magic attack and defense keep it. Raise the max damage as well, otherwise it limits every hit. Set `IsNoAttackLimit` in `Config.h`, TMS113 only
 - Remove CRC: Prevent client crashes after 30 seconds or upon entering field
 
 ## Test version

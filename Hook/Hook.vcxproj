@@ -133,6 +133,7 @@
     <ClInclude Include="MeleeSwing.h" />
     <ClInclude Include="ActionLock.h" />
     <ClInclude Include="SkillEffect.h" />
+    <ClInclude Include="AttackLimit.h" />
     <ClInclude Include="StatWindow.h" />
     <ClInclude Include="SysOpt.h" />
     <ClInclude Include="resource.h" />
@@ -167,6 +168,7 @@
     <ClCompile Include="MeleeSwing.cpp" />
     <ClCompile Include="ActionLock.cpp" />
     <ClCompile Include="SkillEffect.cpp" />
+    <ClCompile Include="AttackLimit.cpp" />
     <ClCompile Include="StatWindow.cpp" />
     <ClCompile Include="SysOpt.cpp" />
     <ClCompile Include="Wnd.cpp" />
