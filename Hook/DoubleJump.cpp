@@ -21,7 +21,8 @@ namespace {
 	const size_t kFootholdOffset = 0x110;
 	const size_t kCharacterDataOffset = 0x2084; // CWvsContext
 
-	// CInputSystem, the last pressed key or button. It is negative until the client starts to repeat it
+	// CInputSystem, the last pressed key or button of DirectInput. It is negative until the client starts to repeat it,
+	// and stays 0 while the keyboard is read from window messages
 	const size_t kLastKeyOffset = 0x928;
 	const size_t kLastButtonOffset = 0x9F0;
 
@@ -31,6 +32,12 @@ namespace {
 	// The calls for the jump key and for the jump button of a joystick
 	const DWORD kJumpKeyCall = 0x00968E62;
 	const DWORD kJumpButtonCall = 0x0097FF97;
+
+	// TMS113 int __thiscall CWndMan::TranslateMessage(CWndMan *this, unsigned int *msg, unsigned int *wParam, int *lParam, int *plResult)
+	// Its start can't be checked, the resolution has hooked it already
+	const DWORD kTranslateMessage = 0x00A0327E;
+	const DWORD kTranslateMessageCall = 0x00A1ABA4;
+	static auto CWndMan__TranslateMessage = reinterpret_cast<int(__thiscall*)(void* ecx, UINT* msg, WPARAM* wParam, LPARAM* lParam, LRESULT* plResult)>(kTranslateMessage);
 
 	// TMS113 int __thiscall CUserLocal::DoActiveSkill(CUserLocal *this, int nSkillID, unsigned int nScanCode, int *pnConsumeCheck)
 	const DWORD kDoActiveSkill = 0x009863AF;
@@ -59,6 +66,8 @@ namespace {
 	static bool bJumped = false;
 	// Flash jump is used by the jump key right now
 	static bool bFlashJumping = false;
+	// The window message that is handled right now repeats a held key
+	static bool bMessageRepeated = false;
 
 	template <typename T>
 	T& Field(void* pObject, size_t offset) {
@@ -134,11 +143,44 @@ namespace {
 		return bFlashJumping ? 0 : CVecCtrl__IsFalling(ecx);
 	}
 
+	// Says what the hook sees for every press, because most of the reasons to do nothing are ordinary jumps
+	void TraceJumpKey(void* pUser, int nLastPressed, bool bRepeated) {
+#if IS_DEBUG_MODE
+		void* pVecCtrl = GetVecCtrl(pUser);
+		std::wstring msg = L"Jump key: last=" + std::to_wstring(nLastPressed) + L" repeated=" + std::to_wstring(bRepeated) + L" jumped=" + std::to_wstring(bJumped);
+		if (pVecCtrl == nullptr) {
+			msg += L" no position";
+		}
+		else {
+			msg += L" foothold=" + std::to_wstring(Field<void*>(pVecCtrl, kFootholdOffset) != nullptr) +
+				L" rope=" + std::to_wstring(CVecCtrl__IsOnRope(pVecCtrl)) +
+				L" ladder=" + std::to_wstring(CVecCtrl__IsOnLadder(pVecCtrl)) +
+				L" swimming=" + std::to_wstring(CVecCtrl__IsSwimming(pVecCtrl)) +
+				L" flying=" + std::to_wstring(Field<CheckVecCtrl*>(pVecCtrl, 0)[kIsUserFlyingIndex](pVecCtrl)) +
+				L" falling=" + std::to_wstring(CVecCtrl__IsFalling(pVecCtrl));
+		}
+		msg += L" skill=" + std::to_wstring(GetFlashJump());
+		DEBUG(msg);
+#endif
+	}
+
+	// Without a DirectInput keyboard or while a text box has the focus, keys are window messages.
+	// The client removes the flag of a repeated key before it passes them on
+	int __fastcall TranslateMessage_Hook(void* ecx, void* edx, UINT* msg, WPARAM* wParam, LPARAM* lParam, LRESULT* plResult) {
+		const bool bPrevious = bMessageRepeated;
+		bMessageRepeated = (*msg == WM_KEYDOWN || *msg == WM_SYSKEYDOWN) && (*lParam & (KF_REPEAT << 16)) != 0;
+		const int result = CWndMan__TranslateMessage(ecx, msg, wParam, lParam, plResult);
+		bMessageRepeated = bPrevious;
+		return result;
+	}
+
 	// Holding the key repeats it, which must not use the skill
 	template <size_t nLastPressedOffset>
 	void __fastcall JumpKey_Hook(void* ecx, void* edx, int bEnforced) {
-		const bool bPressed = gInputSystem != nullptr && Field<int>(gInputSystem, nLastPressedOffset) < 0;
-		if (!bPressed || !TryFlashJump(ecx)) {
+		const int nLastPressed = gInputSystem == nullptr ? 0 : Field<int>(gInputSystem, nLastPressedOffset);
+		const bool bRepeated = nLastPressed > 0 || bMessageRepeated;
+		TraceJumpKey(ecx, nLastPressed, bRepeated);
+		if (bRepeated || !TryFlashJump(ecx)) {
 			CUserLocal__Jump(ecx, bEnforced);
 		}
 	}
@@ -222,7 +264,7 @@ namespace {
 				return false;
 			}
 		}
-		return IsCallTo(kIsFallingCall, kIsFalling);
+		return IsCallTo(kIsFallingCall, kIsFalling) && IsCallTo(kTranslateMessageCall, kTranslateMessage);
 	}
 }
 
@@ -238,9 +280,13 @@ namespace DoubleJump {
 		bool ok = SHOOK(true, &_CVecCtrl__Jump, CVecCtrl__Jump_Hook) &&
 			SHOOK(true, &_CUserLocal__MoveAction, CUserLocal__MoveAction_Hook) &&
 			SHOOK(true, &_CUserLocal__Init, CUserLocal__Init_Hook) &&
-			WriteCall(kIsFallingCall, IsFalling_Hook);
+			WriteCall(kIsFallingCall, IsFalling_Hook) &&
+			WriteCall(kTranslateMessageCall, TranslateMessage_Hook);
 		for (const auto& call : kJumpCalls) {
 			ok = ok && WriteCall(call.dwCall, call.pHook);
+		}
+		if (ok) {
+			DEBUG(L"Double jump is on");
 		}
 		return ok;
 	}
