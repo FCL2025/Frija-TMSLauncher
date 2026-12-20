@@ -56,5 +56,5 @@ namespace Config {
 	const bool IsChineseAttackRange = true;
 	// HighAddress
 	// Let the client use addresses above 2GB from the start, to find code that can't handle them. Debug build only
-	const bool IsHighAddressTest = true;
+	const bool IsHighAddressTest = false;
 } 
