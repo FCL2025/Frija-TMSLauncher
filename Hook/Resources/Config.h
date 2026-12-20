@@ -29,7 +29,7 @@ namespace Config {
 	// Max damage on a server that doesn't announce its own, TMS113 only. Up to 2147483647, 0 keeps the original value
 	const double MaxDamage = 0;
 	// AttackLimit
-	// Count a total weapon attack or magic attack of more than 1999, TMS113 only
+	// Count a total attack or defense of more than 1999, weapon or magic, TMS113 only
 	const bool IsNoAttackLimit = true;
 	// Wnd
 	const bool IsMultipleClient = true;
