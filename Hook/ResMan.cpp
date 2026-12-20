@@ -5,9 +5,16 @@
 
 namespace {
 
+	// The data of a Ztl_bstr_t. The callee releases the reference it gets
+	struct BstrData {
+		const wchar_t* sWide;
+		const char* sNarrow;
+		LONG nRefCount;
+	};
+
 	// TMS113 VARIANTARG *__thiscall IWzResMan::GetObjectA(struct IUnknown *this, VARIANTARG *pvargDest, int *a3, _DWORD *a4, _DWORD *a5);
 	// GMS95 Ztl_variant_t *__thiscall IWzResMan::GetObjectA(IWzResMan *this,Ztl_variant_t *result, Ztl_bstr_t sUOL, const Ztl_variant_t *vParam, const Ztl_variant_t *vAux)
-	_variant_t* (__thiscall* _IWzResMan__GetObjectA)(void* ecx, _variant_t* result, std::wstring* sUOL, _variant_t* vParam, _variant_t* vAux) = nullptr;
+	_variant_t* (__thiscall* _IWzResMan__GetObjectA)(void* ecx, _variant_t* result, BstrData* sUOL, _variant_t* vParam, _variant_t* vAux) = nullptr;
 
 	// TMS113 VARIANTARG *__thiscall IWzProperty::GetItem(struct IUnknown *this, VARIANTARG *pvargDest, int *a3)
 	// GMS95 Ztl_variant_t *__thiscall IWzProperty::GetItem(IWzProperty *this, Ztl_variant_t *result, Ztl_bstr_t sPath)
@@ -64,7 +71,8 @@ namespace ResMan {
 			DEBUG(L"The resource manager isn't available in this client");
 			return vResult;
 		}
-		_IWzResMan__GetObjectA(pResMan, &vResult, &wsPath, &vParam, &bAux);
+		BstrData path = { wsPath.c_str(), nullptr, 2 }; // One reference is left, so the client doesn't free it
+		_IWzResMan__GetObjectA(pResMan, &vResult, &path, &vParam, &bAux);
 		return vResult;
 	}
 
