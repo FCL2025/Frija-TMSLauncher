@@ -260,8 +260,8 @@ namespace {
 		{ 0x009B8E17, 525, 0, 2, -75, 0 }, // dropdown 9b8dd2 clamped y
 		{ 0x009B8E24, 800, 2, 0, 0, 0 }, // dropdown 9b8dd2 test x
 		{ 0x009B8E2C, 700, 2, 0, -100, 0 }, // dropdown 9b8dd2 clamped x
-		{ 0x009C38C8, 800, 2, 0, 0, 0 }, // context menu clamp x
-		{ 0x009C38D5, 600, 0, 2, 0, 0 }, // context menu clamp y
+		{ 0x009C38C8, 800, 2, 0, 0, 0 }, // CUtilDlgEx::CreateUtilDlgEx (NPC dialog) clamp x
+		{ 0x009C38D5, 600, 0, 2, 0, 0 }, // CUtilDlgEx::CreateUtilDlgEx (NPC dialog) clamp y
 		{ 0x009FBC24, -800, -2, 0, 0, 0 }, // CWnd::OnMoveWnd snap right
 		{ 0x009FBC8E, 800, 2, 0, 0, 0 }, // CWnd::OnMoveWnd snap right
 		{ 0x009FBD9C, -600, 0, -2, 0, 0 }, // CWnd::OnMoveWnd snap bottom

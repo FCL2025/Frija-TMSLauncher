@@ -44,6 +44,10 @@ namespace {
 	void*& gStateWindow = *reinterpret_cast<void**>(0x00BF1C44);
 	// The center of a dialog position, the only reader is at 0x00805A81
 	int& gDialogCenterX = *reinterpret_cast<int*>(0x00BE5230);
+	// The center of the NPC dialog (CUtilDlgEx). The client writes it when one is closed, so the next one
+	// opens where the player has dragged it
+	int& gNpcDialogCenterX = *reinterpret_cast<int*>(0x00BE7398);
+	int& gNpcDialogCenterY = *reinterpret_cast<int*>(0x00BE739C);
 
 	// TMS113 CWnd
 	const size_t kWndLayerOffset = 0x18;
@@ -115,7 +119,7 @@ namespace {
 				return false;
 			}
 		}
-		return gDialogCenterX == 400;
+		return gDialogCenterX == 400 && gNpcDialogCenterX == 400 && gNpcDialogCenterY == 300;
 	}
 
 	bool UnprotectScreenValues() {
@@ -155,6 +159,8 @@ namespace {
 		}
 		FlushInstructionCache(GetCurrentProcess(), nullptr, 0);
 		gDialogCenterX = width / 2;
+		gNpcDialogCenterX = width / 2;
+		gNpcDialogCenterY = height / 2;
 		dCenterX = width / 2.0;
 		dCenterY = height / 2.0;
 		nHoleY = height / 2 - 190;
