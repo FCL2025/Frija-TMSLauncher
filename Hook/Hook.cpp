@@ -10,6 +10,7 @@
 #include "Logo.h"
 #include "MeleeSwing.h"
 #include "Network.h"
+#include "PointAllocation.h"
 #include "QuickSlot.h"
 #include "ResMan.h"
 #include "Resolution.h"
@@ -137,6 +138,10 @@ namespace {
 			}
 			if (Config::IsNoActionLock && !ActionLock::Remove()) {
 				DEBUG(L"Unable to remove the action lock");
+			}
+			// Add ability or skill points
+			if (Config::IsFastPointAllocation && !PointAllocation::RemoveInterval()) {
+				DEBUG(L"Unable to remove the interval of point allocation");
 			}
 			// Enter cash shop
 			if (!CashShop::HookSaleInfo(gMapleR)) {

@@ -125,6 +125,7 @@
     <ClInclude Include="pch.h" />
     <ClInclude Include="ResMan.h" />
     <ClInclude Include="Gr2D.h" />
+    <ClInclude Include="PointAllocation.h" />
     <ClInclude Include="QuickSlot.h" />
     <ClInclude Include="Resolution.h" />
     <ClInclude Include="DamageNumber.h" />
@@ -157,6 +158,7 @@
     </ClCompile>
     <ClCompile Include="ResMan.cpp" />
     <ClCompile Include="Gr2D.cpp" />
+    <ClCompile Include="PointAllocation.cpp" />
     <ClCompile Include="QuickSlot.cpp" />
     <ClCompile Include="Resolution.cpp" />
     <ClCompile Include="DamageNumber.cpp" />
