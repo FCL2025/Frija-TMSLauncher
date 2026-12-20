@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "DamageCap.h"
 #include "DamageSkin.h"
+#include "ErrorLog.h"
 
 namespace {
 	// The client keeps the damage of a hit in a signed 32-bit value everywhere: in the attack, in every packet and on the
@@ -195,6 +196,7 @@ namespace {
 		const DWORD dwLength = *(const WORD*)(pPacket + kPacketLengthOffset);
 		const DWORD dwRead = *(const DWORD*)(pPacket + kPacketReadOffset);
 		const DWORD dwSize = sizeof(WORD) + sizeof(__int64); // Both packets
+		int nOpcode = -1;
 		if (dwRead <= dwLength && dwLength - dwRead >= dwSize) {
 			const BYTE* pData = *(const BYTE* const*)(pPacket + kPacketBufferOffset) + dwRead;
 			if (*(const WORD*)pData == kCapOpcode) {
@@ -212,6 +214,10 @@ namespace {
 				return;
 			}
 		}
+		if (dwRead <= dwLength && dwLength - dwRead >= sizeof(WORD)) {
+			nOpcode = *(const WORD*)(*(const BYTE* const*)(pPacket + kPacketBufferOffset) + dwRead);
+		}
+		ErrorLog::PacketScope scope(nOpcode);
 		_CClientSocket__ProcessPacket(ecx, iPacket);
 	}
 

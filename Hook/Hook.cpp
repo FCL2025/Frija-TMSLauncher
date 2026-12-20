@@ -7,6 +7,7 @@
 #include "DamageNumber.h"
 #include "DamageSkin.h"
 #include "DoubleJump.h"
+#include "ErrorLog.h"
 #include "HighAddress.h"
 #include "Hook.h"
 #include "LoginUI.h"
@@ -54,6 +55,10 @@ namespace {
 	VOID WINAPI GetStartupInfoA_Hook(LPSTARTUPINFOA lpStartupInfo) {
 		if (!bGetStartupInfoALoaded && IsEXECaller(_ReturnAddress())) {
 			bGetStartupInfoALoaded = true;
+			// Before all other patches, so that it also records their errors
+			if (!ErrorLog::Hook()) {
+				DEBUG(L"Unable to record why the client closes");
+			}
 			// Click MapleStory.exe
 			if (!Network::InitWSAData()) {
 				DEBUG(L"Unable to init WSAData");
@@ -88,6 +93,9 @@ namespace {
 			}
 			if (!ResMan::Extend(gMapleR)) {
 				DEBUG(L"Unable to extend ResMan");
+			}
+			if (!ErrorLog::HookResources()) {
+				DEBUG(L"Unable to record the resources for the error log");
 			}
 			if (!DamageCap::Hook(Config::MaxDamage)) {
 				DEBUG(L"Unable to change the damage cap");

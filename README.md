@@ -30,6 +30,7 @@ TW MapleStory v113-v194 Launcher
 - Remove the limit of 1999 total weapon attack, magic attack and both defenses, of the player and of monsters, and the limit of 199,999 for a hit of a monster. Raise the max damage as well, otherwise it limits every hit. Set `IsNoAttackLimit` in `Config.h`, TMS113 only
 - Raise the limit of 30,000 HP and MP to 999,999. The server has to send the values behind the last field of its packets, see `HpTail.java` in Frija-v113, otherwise nothing changes. Set `IsMoreHp` in `Config.h`, TMS113 only
 - Use up to 4GB of memory instead of 2GB: `Launcher.exe` sets a flag in `MapleStory.exe` before the start and keeps the original file as `MapleStory.exe.2gb.bak`. Needs 64-bit Windows, TMS113 only
+- Error log: When the client closes itself or crashes, the reason is added to `Error.log` in the MapleStory directory: the message on the screen, the error code and its meaning, the last resources, the packet and the call path. TMS113 only
 - Remove CRC: Prevent client crashes after 30 seconds or upon entering field
 
 ## Test version
