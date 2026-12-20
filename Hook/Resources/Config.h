@@ -24,7 +24,7 @@ namespace Config {
 	// DamageSkin
 	const unsigned int DamageSkinID = 0;
 	// DamageCap
-	// Max damage, TMS113 only. Set 0 to keep the original value
+	// Max damage on a server that doesn't announce its own, TMS113 only. Up to 2147483647, 0 keeps the original value
 	const double MaxDamage = 0;
 	// Wnd
 	const bool IsMultipleClient = true;

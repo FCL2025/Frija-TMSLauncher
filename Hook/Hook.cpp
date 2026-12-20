@@ -83,8 +83,8 @@ namespace {
 			if (!ResMan::Extend(gMapleR)) {
 				DEBUG(L"Unable to extend ResMan");
 			}
-			if (Config::MaxDamage > 0 && !DamageCap::Set(Config::MaxDamage)) {
-				DEBUG(L"Unable to set damage cap");
+			if (!DamageCap::Hook(Config::MaxDamage)) {
+				DEBUG(L"Unable to change the damage cap");
 			}
 			// Game window is loaded
 			if (!Wnd::FixWindowMode(gMapleR)) {

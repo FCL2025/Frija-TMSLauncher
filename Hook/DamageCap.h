@@ -1,5 +1,7 @@
 #pragma once
 
 namespace DamageCap {
-	bool Set(const double cap); // Change the max damage, TMS113 only
+	// Use the max damage that the server announces, which can be higher than a 32-bit value. TMS113 only
+	// cap is for servers that don't announce it, 0 keeps the original value
+	bool Hook(const double cap);
 }
