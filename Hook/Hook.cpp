@@ -11,6 +11,7 @@
 #include "Hook.h"
 #include "LoginUI.h"
 #include "Logo.h"
+#include "MaxHp.h"
 #include "MeleeSwing.h"
 #include "Network.h"
 #include "PointAllocation.h"
@@ -93,6 +94,9 @@ namespace {
 			}
 			if (Config::IsNoAttackLimit && !AttackLimit::Remove()) {
 				DEBUG(L"Unable to remove the attack limit");
+			}
+			if (Config::IsMoreHp && !MaxHp::Raise()) {
+				DEBUG(L"Unable to raise the HP limit");
 			}
 			// Game window is loaded
 			if (!Wnd::FixWindowMode(gMapleR)) {
