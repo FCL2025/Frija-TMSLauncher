@@ -61,6 +61,15 @@ namespace {
 		0x8B, 0x85, 0xE8, 0xF5, 0xFF, 0xFF, // mov eax, [ebp - 0A18h]
 	};
 
+	// Some skills hit every monster with another percentage of the calculated damage: 3101005, 3201005, 3221001, 2221006 and
+	// 5121002. The factor is on the FPU stack and stays there for all 15 hits
+	const DWORD kScaleDamage = 0x00766523;
+	const DWORD kScaleCall = 0x00766527;
+	const BYTE kScaleCode[] = {
+		0xDB, 0x06, // fild [esi]
+		0xD8, 0xC9, // fmul st(1)
+	};
+
 	// The highest attack in the stat window and its detail window
 	const DWORD kRangeLimits[] = { 0x0071F13F, 0x008D30AE };
 	const BYTE kRangeOpcodes[] = { 0xB9, 0xB8 }; // mov ecx, mov eax
@@ -115,6 +124,10 @@ namespace {
 		return (double)(DecodeDamage(dwCode) * nPercent / 100);
 	}
 
+	int __stdcall ScaleDamage(double dFactor, DWORD dwCode) {
+		return EncodeDamage((double)DecodeDamage(dwCode) * dFactor);
+	}
+
 	// Takes the damage from the FPU stack, the same as _ftol
 	__declspec(naked) void Ftol_Hook() {
 		__asm {
@@ -146,6 +159,17 @@ namespace {
 			call DecodeToDouble
 			mov eax, dword ptr [ebp - 0xA18] // Number of monsters, replaced by the call
 			ret
+		}
+	}
+
+	// The damage is on the stack. The factor must stay in st(0), the client uses it again for the next hit
+	__declspec(naked) void ScaleDamage_Hook() {
+		__asm {
+			push dword ptr [esp + 4]
+			sub esp, 8
+			fst qword ptr [esp]
+			call ScaleDamage
+			ret 4
 		}
 	}
 
@@ -245,6 +269,9 @@ namespace {
 				return false;
 			}
 		}
+		if (memcmp((const void*)kScaleDamage, kScaleCode, sizeof(kScaleCode)) != 0 || !IsCallTo(kScaleCall, kFtol)) {
+			return false;
+		}
 		for (size_t i = 0; i < _countof(kRangeLimits); i++) {
 			if (*(const BYTE*)kRangeLimits[i] != kRangeOpcodes[i] || *(const int*)(kRangeLimits[i] + 1) != (int)kOriginalCap) {
 				return false;
@@ -276,6 +303,13 @@ namespace DamageCap {
 		BYTE aran[sizeof(kAranCode)] = { 0xE8, 0, 0, 0, 0, 0x90, 0x90, 0x90, 0x90, 0x90 };
 		*(DWORD*)(aran + 1) = (DWORD)AranDamage_Hook - (kAranDamage + 5);
 		bWritten &= WriteMemory(kAranDamage, aran, sizeof(aran));
+		BYTE scale[] = {
+			0xFF, 0x36, // push [esi]
+			0xE8, 0, 0, 0, 0, // call ScaleDamage_Hook
+			0x90, 0x90,
+		};
+		*(DWORD*)(scale + 3) = (DWORD)ScaleDamage_Hook - (kScaleDamage + 7);
+		bWritten &= WriteMemory(kScaleDamage, scale, sizeof(scale));
 		for (DWORD dwCall : kFtolCalls) {
 			bWritten &= WriteCall(dwCall, Ftol_Hook);
 		}
