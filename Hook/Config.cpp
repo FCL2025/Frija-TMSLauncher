@@ -69,6 +69,15 @@ namespace {
 		port = static_cast<unsigned short>(value);
 		return true;
 	}
+
+	bool ParseBool(const std::string& str, bool& value) {
+		const bool isTrue = _stricmp(str.c_str(), "true") == 0;
+		if (!isTrue && _stricmp(str.c_str(), "false") != 0) {
+			return false;
+		}
+		value = isTrue;
+		return true;
+	}
 }
 
 namespace Config {
@@ -76,6 +85,7 @@ namespace Config {
 	std::string ServerAddr = "127.0.0.1";
 	unsigned short LoginServerPort = 8484;
 	std::string WindowTitle = "Frija-v113";
+	bool IsDoubleJump = true;
 
 	bool Load(HMODULE hModule) {
 		std::string content;
@@ -114,6 +124,11 @@ namespace Config {
 			}
 			else if (_stricmp(key.c_str(), "WindowTitle") == 0) {
 				WindowTitle = Utf8ToAnsi(value);
+			}
+			else if (_stricmp(key.c_str(), "DoubleJump") == 0) {
+				if (!ParseBool(value, IsDoubleJump)) {
+					DEBUG(L"Invalid DoubleJump in Hook.ini");
+				}
 			}
 		}
 		return true;

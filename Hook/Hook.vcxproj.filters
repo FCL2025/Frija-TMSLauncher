@@ -42,6 +42,9 @@
     <ClInclude Include="DamageNumber.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="DoubleJump.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="SkillEffect.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -132,6 +135,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="DamageNumber.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="DoubleJump.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="SkillEffect.cpp">

@@ -3,6 +3,7 @@
 #include "CashShop.h"
 #include "DamageCap.h"
 #include "DamageSkin.h"
+#include "DoubleJump.h"
 #include "Hook.h"
 #include "LoginUI.h"
 #include "Logo.h"
@@ -119,6 +120,10 @@ namespace {
 			// Select character
 			if (!AntiCheat::RemoveEnterFieldCheck(gMapleR)) {
 				DEBUG(L"Unable to remove Enter Field Check");
+			}
+			// Jump
+			if (Config::IsDoubleJump && !DoubleJump::Hook()) {
+				DEBUG(L"Unable to hook the jump key");
 			}
 			// Enter cash shop
 			if (!CashShop::HookSaleInfo(gMapleR)) {

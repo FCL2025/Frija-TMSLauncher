@@ -6,6 +6,8 @@ namespace Config {
 	extern std::string ServerAddr;
 	extern unsigned short LoginServerPort;
 	extern std::string WindowTitle;
+	// Use flash jump by pressing the jump key again in the air, TMS113 only
+	extern bool IsDoubleJump;
 	bool Load(HMODULE hModule);
 
 	// Socket
