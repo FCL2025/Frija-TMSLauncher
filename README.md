@@ -56,7 +56,7 @@ Please tell me if you find any errors during login to these versions
 2. Set `Launcher` as the startup project
 3. Set options in `Config.h`, and server address, port, window title, double jump and melee swing in `Hook.ini`
 4. Select `Debug x86` and press F5 (run Visual Studio as administrator). It builds both projects and starts the client in `GAME_DIR` with the new `Hook.dll`
-5. The `Hook.ini` in the `Debug` folder is used, not the one in MapleStory directory
+5. The `Hook.ini` in MapleStory directory is used. Without it, the one in the `Debug` folder is used
 6. Debug log is enabled automatically. Recommend using [DebugView](https://learn.microsoft.com/en-us/sysinternals/downloads/debugview) to see debug log
 
 ### Release

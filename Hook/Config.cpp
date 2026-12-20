@@ -89,11 +89,17 @@ namespace Config {
 	bool IsNoMeleeSwing = false;
 
 	bool Load(HMODULE hModule) {
+		// The client directory first: the Debug build loads Hook.dll from another one, with its own copy of the file
 		std::string content;
-		if (!ReadIni(GetIniPath(hModule), content)) {
-			DEBUG(L"Unable to read Hook.ini, use default config");
-			return false;
+		std::wstring path = GetIniPath(nullptr);
+		if (!ReadIni(path, content)) {
+			path = GetIniPath(hModule);
+			if (!ReadIni(path, content)) {
+				DEBUG(L"Unable to read Hook.ini, use default config");
+				return false;
+			}
 		}
+		DEBUG(L"Use " + path);
 		if (content.compare(0, 3, "\xEF\xBB\xBF") == 0) {
 			content.erase(0, 3); // UTF-8 BOM
 		}
