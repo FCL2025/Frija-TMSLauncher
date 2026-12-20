@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "DamageNumber.h"
 
+#include <map>
+
 namespace {
 	// Saved next to the other options of the client
 	const char* const kRegistryNames[DamageNumber::kOwnerCount] = { "soDamageNumber", "soOtherDamageNumber" };
@@ -23,6 +25,18 @@ namespace {
 	const size_t kAmbushOffset = 0x2C0;
 	const size_t kVenomOffset = 0x2D0;
 	const DWORD kFlamethrower = 5211004; // The only skill of the burned status
+
+	// The Frija-v113 server writes who caused the damage behind the last field of the packet, see DamageCasterTail.java:
+	// pairs of skill and character id, their count and this mark. Other servers don't, and the client never reads it
+	const DWORD kCasterMark = 0x54534143;
+	const DWORD kMaxCasters = 64;
+	struct Caster {
+		DWORD dwSkillId; // 0 if the packet only has one damage
+		DWORD dwCharacterId;
+	};
+	const size_t kPacketBufferOffset = 0x8; // CInPacket
+	const size_t kPacketLengthOffset = 0xC;
+	const size_t kPacketReadOffset = 0x14;
 
 	static bool bVisible[DamageNumber::kOwnerCount] = { true, true };
 	static bool bLoaded = false;
@@ -80,11 +94,51 @@ namespace {
 	const DWORD kGetSkillLevel = 0x0076B36D;
 	static auto CSkillInfo__GetSkillLevel = reinterpret_cast<int(__thiscall*)(void* ecx, void* pCharacter, DWORD dwSkillId, void** ppSkill)>(kGetSkillLevel);
 
-	// The client isn't told who caused a status, only with which skill. It can't be the player without that skill
+	// Only a guess for servers that don't tell who caused a status: it can't be the player without that skill
 	bool HasSkill(DWORD dwSkillId) {
 		void* pCharacter = gContext == nullptr ? nullptr : Field<void*>(gContext, kCharacterDataOffset);
 		return dwSkillId != 0 && pCharacter != nullptr && gSkillInfo != nullptr &&
 			CSkillInfo__GetSkillLevel(gSkillInfo, pCharacter, dwSkillId, nullptr) > 0;
+	}
+
+	// Returns the number of casters, 0 without the mark
+	DWORD GetCasters(void* iPacket, const Caster*& pCasters) {
+		const BYTE* pBuffer = Field<const BYTE*>(iPacket, kPacketBufferOffset);
+		const DWORD dwLength = Field<WORD>(iPacket, kPacketLengthOffset);
+		const DWORD dwRead = Field<DWORD>(iPacket, kPacketReadOffset);
+		const DWORD dwFooter = sizeof(DWORD) * 2;
+		if (pBuffer == nullptr || dwRead > dwLength || dwLength - dwRead < dwFooter + sizeof(Caster)) {
+			return 0;
+		}
+		const DWORD* pFooter = (const DWORD*)(pBuffer + dwLength - dwFooter);
+		const DWORD dwCount = pFooter[0];
+		if (pFooter[1] != kCasterMark || dwCount > kMaxCasters || dwCount * sizeof(Caster) > dwLength - dwRead - dwFooter) {
+			return 0;
+		}
+		pCasters = (const Caster*)pFooter - dwCount;
+		return dwCount;
+	}
+
+	// Who caused the status of a monster with a skill. Never freed, because the client may still use the hooks
+	// while this dll is unloaded. The client reuses the memory of a monster, so a new one starts with ForgetCasters
+	typedef std::pair<void*, DWORD> StatusKey;
+	static std::map<StatusKey, DWORD>& casters = *new std::map<StatusKey, DWORD>();
+
+	void RememberCasters(void* pMob, void* iPacket) {
+		const Caster* pCasters = nullptr;
+		const DWORD dwCount = GetCasters(iPacket, pCasters);
+		for (DWORD i = 0; i < dwCount; i++) {
+			casters[StatusKey(pMob, pCasters[i].dwSkillId)] = pCasters[i].dwCharacterId;
+		}
+	}
+
+	void ForgetCasters(void* pMob) {
+		casters.erase(casters.lower_bound(StatusKey(pMob, 0)), casters.upper_bound(StatusKey(pMob, MAXDWORD)));
+	}
+
+	bool IsOtherStatus(void* pMob, DWORD dwSkillId) {
+		const auto it = casters.find(StatusKey(pMob, dwSkillId));
+		return it != casters.end() ? IsOtherCharacter(it->second) : !HasSkill(dwSkillId);
 	}
 
 #pragma region Number
@@ -127,22 +181,49 @@ namespace {
 
 	template <size_t nStatusOffset>
 	void __fastcall ShowStatusDamage_Hook(void* ecx, void* edx, int nDamage, int nAttackIdx, int bCritical, int bHalfHeight) {
-		Scope scope(!HasSkill(Field<DWORD>(ecx, nStatusOffset + sizeof(DWORD))));
+		Scope scope(IsOtherStatus(ecx, Field<DWORD>(ecx, nStatusOffset + sizeof(DWORD))));
 		CMob__ShowDamage(ecx, nDamage, nAttackIdx, bCritical, bHalfHeight);
 	}
 
 	void __fastcall ShowBurnedDamage_Hook(void* ecx, void* edx, int nDamage, int nAttackIdx, int bCritical, int bHalfHeight) {
-		Scope scope(!HasSkill(kFlamethrower));
+		Scope scope(IsOtherStatus(ecx, kFlamethrower));
 		CMob__ShowDamage(ecx, nDamage, nAttackIdx, bCritical, bHalfHeight);
 	}
 
-	// CMob::OnDamaged and the packet for a monster hit by another one. The client shows the damage of the player by itself,
-	// so a packet reports the damage of somebody else. The only exception is the damage of shadow web
+	// TMS113 void __thiscall CMob::OnStatSet(CMob *this, CInPacket *iPacket)
+	static void(__thiscall* _CMob__OnStatSet)(void* ecx, void* iPacket) = nullptr;
+	void __fastcall CMob__OnStatSet_Hook(void* ecx, void* edx, void* iPacket) {
+		RememberCasters(ecx, iPacket);
+		_CMob__OnStatSet(ecx, iPacket);
+	}
+
+	// TMS113 void __thiscall CMob::SetTemporaryStat(CMob *this, CInPacket *iPacket, int nCalcDamageIndex), all of them when it appears
+	static void(__thiscall* _CMob__SetTemporaryStat)(void* ecx, void* iPacket, int nCalcDamageIndex) = nullptr;
+	void __fastcall CMob__SetTemporaryStat_Hook(void* ecx, void* edx, void* iPacket, int nCalcDamageIndex) {
+		ForgetCasters(ecx);
+		RememberCasters(ecx, iPacket);
+		_CMob__SetTemporaryStat(ecx, iPacket, nCalcDamageIndex);
+	}
+
+	// TMS113 void __thiscall CMob::OnDamaged(CMob *this, CInPacket *iPacket)
+	static DWORD dwPacketCaster = 0;
+	static void(__thiscall* _CMob__OnDamaged)(void* ecx, void* iPacket) = nullptr;
+	void __fastcall CMob__OnDamaged_Hook(void* ecx, void* edx, void* iPacket) {
+		const Caster* pCasters = nullptr;
+		dwPacketCaster = GetCasters(iPacket, pCasters) > 0 ? pCasters[0].dwCharacterId : 0;
+		_CMob__OnDamaged(ecx, iPacket);
+		dwPacketCaster = 0;
+	}
+
+	// CMob::OnDamaged and the packet for a monster hit by another one. Without a caster in the packet it is the damage of
+	// somebody else, because the client shows the damage of the player by itself. The only exception is shadow web
 	const DWORD kDamagedCall = 0x0069F60B;
 	const DWORD kDamagedByMobCall = 0x006A3451;
 	void __fastcall ShowPacketDamage_Hook(void* ecx, void* edx, int nDamage, int nAttackIdx, int bCritical, int bHalfHeight) {
+		const DWORD dwCaster = dwPacketCaster;
+		dwPacketCaster = 0;
 		const bool bOwnWeb = Field<DWORD>(ecx, kWebOffset) != 0 && HasSkill(Field<DWORD>(ecx, kWebOffset + sizeof(DWORD)));
-		Scope scope(!bOwnWeb);
+		Scope scope(dwCaster != 0 ? IsOtherCharacter(dwCaster) : !bOwnWeb);
 		CMob__ShowDamage(ecx, nDamage, nAttackIdx, bCritical, bHalfHeight);
 	}
 #pragma endregion
@@ -207,6 +288,9 @@ namespace {
 			{ 0x004381F0, { 0xB8, 0x6F, 0x35, 0xAA, 0x00 } },
 			{ 0x00438EC9, { 0xB8, 0x9C, 0x35, 0xAA, 0x00 } },
 			{ 0x0069B616, { 0xB8, 0xEC, 0xBF, 0xAC, 0x00 } },
+			{ 0x0069ED3C, { 0xB8, 0x34, 0xC3, 0xAC, 0x00 } },
+			{ 0x006A2860, { 0x55, 0x8B, 0xEC, 0x83, 0xEC } },
+			{ 0x0069F5E9, { 0x53, 0x56, 0x57, 0x8B, 0x7C } },
 			{ 0x00948FDD, { 0x8B, 0x44, 0x24, 0x04, 0x85 } },
 			{ 0x00951694, { 0xB8, 0x30, 0x16, 0xB0, 0x00 } },
 			{ 0x007AA6D3, { 0x83, 0x7C, 0x24, 0x04, 0x00 } },
@@ -240,12 +324,18 @@ namespace DamageNumber {
 		SADDR(&_Effect_HP, 0x004381F0);
 		SADDR(&_Effect_Miss, 0x00438EC9);
 		SADDR(&_CMob__OnHit, 0x0069B616);
+		SADDR(&_CMob__OnStatSet, 0x0069ED3C);
+		SADDR(&_CMob__SetTemporaryStat, 0x006A2860);
+		SADDR(&_CMob__OnDamaged, 0x0069F5E9);
 		SADDR(&_CUser__MakeIncDecHPEffect, 0x00948FDD);
 		SADDR(&_CUser__OnEffect, 0x00951694);
 		SADDR(&_CSummoned__MakeIncDecHPEffect, 0x007AA6D3);
 		return SHOOK(true, &_Effect_HP, Effect_HP_Hook) &&
 			SHOOK(true, &_Effect_Miss, Effect_Miss_Hook) &&
 			SHOOK(true, &_CMob__OnHit, CMob__OnHit_Hook) &&
+			SHOOK(true, &_CMob__OnStatSet, CMob__OnStatSet_Hook) &&
+			SHOOK(true, &_CMob__SetTemporaryStat, CMob__SetTemporaryStat_Hook) &&
+			SHOOK(true, &_CMob__OnDamaged, CMob__OnDamaged_Hook) &&
 			SHOOK(true, &_CUser__MakeIncDecHPEffect, CUser__MakeIncDecHPEffect_Hook) &&
 			SHOOK(true, &_CUser__OnEffect, CUser__OnEffect_Hook) &&
 			SHOOK(true, &_CSummoned__MakeIncDecHPEffect, CSummoned__MakeIncDecHPEffect_Hook);
