@@ -1,83 +1,212 @@
 # Frija-TMSLauncher
-TW MapleStory v113-v194 Launcher
 
-> Based on [TMSLauncher](https://github.com/zhyonc/TMSLauncher) by [zhyonc](https://github.com/zhyonc). Special thanks to the original author!
+台服楓之谷（TMS）v113 的登入器，搭配 [**Frija-v113**](https://github.com/FCL2025/Frija-v113) 伺服器使用。
 
-## Feature
-- Fix domain: Unable to show ads window if not set
-- Skip ads window: Quick start
-- Skip opening logo(optional): Set `IsSkipLogo` in `Config.h`, TMS113 only
-- Remove login buttons(optional): Find account, find password, soft keyboard, join and official website. Set `IsRemoveLoginButtons` in `Config.h`, TMS113 only
-- Show every cash shop item: The Frija-v113 server only sends the items that are not for sale, so the shop no longer depends on the packet size, TMS113 only
-- Choose the resolution in the system option window: 800*600, 1024*720, 1280*768, 1600*900, FHD, 2K and 4K, takes effect at once. The background is `UI2.wz/UIWindowNew.img/SysOpt/backgrnd`; without it the window stays as it was. Login, cash shop and auction are always 800*600. Set `IsChangeResolution` in `Config.h`, TMS113 only
-- Quick slots next to the status bar: From 1280*768 they are no longer above it, and the button that hides them is removed. Needs the resolution option, TMS113 only
-- Opacity of skill effects in the system option window: One slider for your own skills and one for other players, 0% (invisible) to 100% in steps of 5%, takes effect at once. Needs the resolution option and its background. Set `IsChangeSkillEffect` in `Config.h`, TMS113 only
-- Show or hide damage numbers in the system option window: One check box for your own damage and one for other players, takes effect at once. Healing is always shown. Needs the resolution option and its background. Set `IsChangeDamageNumber` in `Config.h`, TMS113 only
-- Add ability and skill points as fast as you click: Removes the half second between two points of the client. Set `IsFastPointAllocation` in `Config.h`, TMS113 only
-- Give all ability points to the primary stat(optional): The automatic distribution of the stat window no longer adds points to the secondary stat. A pirate before the second job still has one button for STR and one for DEX. Set `PrimaryStatOnly` in `Hook.ini`, TMS113 only
-- Attack with Chinese units in the detail window of the stat window: Such as 1萬3250 ~ 4萬4565 from 10,000 on. Set `IsChineseAttackRange` in `Config.h`, TMS113 only
-- Remove locale check: Still displays unknown text
-- Redirect: Modify connection ip and port or resolve remote domain
-- Send connection key to server(optional)：Avoid using cmd bat to connect login server
-- XOR all packets from server/client(optional): The header and payload of packet will be xor
-- Remove Security Client(HS/X3): Let us successfully enter the game without interruption 
-- Mount IMG file(optional): Check if base.wz exists? wz default mode or img mode
-- Mount Multiple.wz files(optional): Check if base.wz and multiple.wz exists? wz multiple mode or wz default mode 
-- Fix window mode error: Allow older clients(BeforeBB) to run at the recent displays
-- Customize game window title and icon, and allow multiple game windows
-- Change max damage: Uses the max damage that the server announces, up to 999,999,999,999,999 per hit, TMS113 only. For servers that don't announce one, set `MaxDamage` in `Config.h`, up to 2,147,483,647
-- Damage skins: Uses the skins of a newer client in `Effect2.wz`, with animated pictures and the units 萬, 億 and 兆. The server decides the skin of every player, so everyone sees the skins of the others, see [DamageSkin](#damageskin), TMS113 only
-- Remove the limit of 1999 total weapon attack, magic attack and both defenses, of the player and of monsters, and the limit of 199,999 for a hit of a monster. Raise the max damage as well, otherwise it limits every hit. Set `IsNoAttackLimit` in `Config.h`, TMS113 only
-- Raise the limit of 30,000 HP and MP to 999,999. The server has to send the values behind the last field of its packets, see `HpTail.java` in Frija-v113, otherwise nothing changes. Set `IsMoreHp` in `Config.h`, TMS113 only
-- Use up to 4GB of memory instead of 2GB: `Launcher.exe` sets a flag in `MapleStory.exe` before the start and keeps the original file as `MapleStory.exe.2gb.bak`. Needs 64-bit Windows, TMS113 only
-- Error log: When the client closes itself or crashes, the reason is added to `Error.log` in the MapleStory directory: the message on the screen, the error code and its meaning, the last resources, the packet and the call path. TMS113 only
-- Remove CRC: Prevent client crashes after 30 seconds or upon entering field
+它會讓客戶端連到你的伺服器、移除 HackShield 與 CRC 檢查，並加入高解析度、傷害字型、二段跳等功能。
 
-## Test version
-The supported version range is v113-v194  
-Please tell me if you find any errors during login to these versions
-### Anti-Cheat
-- Versions in which HS were removed: v113-v183
-- Versions in which BC counldn't be removed: v160-v165
-- Versions in which X3 were removed: v184-v194
-### CRC
-- Versions in which CWvsApp::Run CRC were removed: v113-v182
-- Versions in which CWvsContext::OnEnterField CRC were removed: v183-v194
-### IMG
-1. Supported version range is v113-v194
-2. Using `HaRepacker` to convert all wz files except `List.wz` to `Data` folder
-3. Put `MoveImg.bat` into `Data` folder
-4. Run the bat will quickly format folder name
-5. Remove `Base.wz` file from the client root directory to another location
-### MultipleWZ
-1. Supported version range is v113-v158
-2. Using `HaRepacker` to open list.wz
-3. Separate other WZ files based on the order defined in List.wz
-4. The wz file name format is as follows `Character.wz` `Character2.wz` ... `Character99.wz`
-5. There is no need to add wz directory in `Base.wz`
-### DamageSkin
-1. Supported version is v113
-2. Put an `Effect2.wz` with the new structure (`DamageSkin.img/<id>/effect/NoRed0`, `NoRed1`, `NoCri0`, `NoCri1`, `NoCustom`) into the client root directory. Its maple version must be the one of the client, `HaRepacker` can change it
-3. On a Frija-v113 server a GM changes the skin with `!damageskin <id>`, such as `!damageskin 319`. 0 is the original look
-4. For servers that don't send a skin, set your own one with `DamageSkinID` in `Config.h`
-## How to use
-### Debug
-1. Set `GAME_DIR` in `Launcher.cpp` to MapleStory directory
-2. Set `Launcher` as the startup project
-3. Set options in `Config.h`, and server address, port, window title, double jump, melee swing, action lock and automatic point distribution in `Hook.ini`
-4. Select `Debug x86` and press F5 (run Visual Studio as administrator). It builds both projects and starts the client in `GAME_DIR` with the new `Hook.dll`
-5. Only the `Hook.ini` in MapleStory directory is used. Every build adds new settings to the one in `GAME_DIR` and keeps the values that are already set there
-6. Debug log is enabled automatically. Recommend using [DebugView](https://learn.microsoft.com/en-us/sysinternals/downloads/debugview) to see debug log
+> 基於 [zhyonc](https://github.com/zhyonc) 的 [TMSLauncher](https://github.com/zhyonc/TMSLauncher)，感謝原作者！
 
-### Release
-1. Build solution with `Release x86` mode
-2. Put `Launcher.exe`, `Hook.dll` and `Hook.ini` into MapleStory directory. The computer needs the [Visual C++ Redistributable x86](https://aka.ms/vs/17/release/vc_redist.x86.exe)
-3. Set server address, port, window title, double jump (`DoubleJump`), shooting at close range instead of swinging (`NoMeleeSwing`), changing equipment or channel right after an attack or a hit (`NoActionLock`) and giving all points to the primary stat (`PrimaryStatOnly`) in `Hook.ini` (`true` or `false`), no need to rebuild
-4. Run `Launcher.exe` to connect login server
+- [快速開始](#快速開始)
+- [設定 Hook.ini](#設定-hookini)
+- [功能](#功能)
+- [選用的 WZ 檔](#選用的-wz-檔)
+- [更新](#更新)
+- [常見問題](#常見問題)
+- [其他版本的客戶端](#其他版本的客戶端)
+- [自行編譯](#自行編譯)
 
-## Credits
-- Special thanks to [zhyonc](https://github.com/zhyonc), the author of the original project [TMSLauncher](https://github.com/zhyonc/TMSLauncher)
-- [EmuClient](https://github.com/Riremito/EmuClient) shared by Riremito
-- [Tools](https://github.com/Riremito/tools) shared by Riremito
-- [kinoko_client](https://github.com/iw2d/kinoko_client) shared by iw2d
-- [HaRepacker](https://github.com/lastbattle/Harepacker-resurrected) shared by lastbattle
+## 快速開始
+
+### 1. 準備伺服器
+
+| 你的情況 | 要做的事 |
+|---|---|
+| 加入別人的伺服器 | 向伺服器管理員詢問 IP 或網域，直接看第 2 步 |
+| 自己架設 | 照 [Frija-v113 的架設步驟](https://github.com/FCL2025/Frija-v113#架設步驟)完成第 1～5 步。**第 6 步的登入器改用這裡的版本** |
+
+### 2. 準備客戶端
+
+1. 下載台服 v113 客戶端 [v113.7z](https://archive.org/download/twms-maplestory/v113.7z)，用 [7-Zip](https://www.7-zip.org/) 解壓縮。
+2. 安裝 [Visual C++ Redistributable x86](https://aka.ms/vs/17/release/vc_redist.x86.exe)。64 位元的 Windows 也要裝 x86 版。
+
+### 3. 放入登入器
+
+到 [Releases](https://github.com/FCL2025/Frija-TMSLauncher/releases/latest) 下載 `Frija-TMSLauncher-v*.zip`，
+把裡面的三個檔案放進客戶端資料夾，和 `MapleStory.exe` 同一層：
+
+```
+v113\
+├─ MapleStory.exe
+├─ Launcher.exe   ← 放入
+├─ Hook.dll       ← 放入
+└─ Hook.ini       ← 放入
+```
+
+### 4. 填入伺服器位址
+
+用記事本開啟 `Hook.ini`，修改 `ServerAddr`：
+
+```ini
+ServerAddr=127.0.0.1
+```
+
+伺服器和遊戲在同一台電腦時維持 `127.0.0.1`，否則填伺服器的 IP 或網域。
+
+### 5. 進入遊戲
+
+執行 `Launcher.exe`，並同意系統管理員權限。之後都從這裡進遊戲，不要直接開 `MapleStory.exe`。
+
+伺服器的 `tms.AutoRegister = true` 時，在登入畫面輸入還不存在的帳號與密碼，就會自動註冊並登入。
+
+## 設定 Hook.ini
+
+存檔後重開遊戲就會生效。請用 UTF-8 存檔（Windows 記事本預設就是）。
+
+| 設定 | 預設 | 說明 |
+|---|---|---|
+| `ServerAddr` | `127.0.0.1` | 伺服器的 IP 或網域 |
+| `LoginServerPort` | `8484` | 登入伺服器的埠，Frija-v113 請維持預設 |
+| `WindowTitle` | `Frija-v113` | 遊戲視窗標題 |
+| `DoubleJump` | `true` | 在空中再按一次跳躍鍵就使用二段跳，角色需要學會二段跳技能 |
+| `NoMeleeSwing` | `false` | 弓、弩、拳套、火槍貼著怪物時照樣射擊與施放技能，不會變成揮打 |
+| `NoActionLock` | `false` | 攻擊或被撞擊後可以馬上換裝備、換頻道、進商城 |
+| `PrimaryStatOnly` | `false` | 自動配點把所有點數加到職業的主要屬性 |
+
+後四項填 `true`（開啟）或 `false`（關閉）。
+
+## 功能
+
+以下功能只支援 TMS v113。
+
+### 登入器就有的功能
+
+- **畫面**：1280 寬以上時快捷鍵欄移到狀態列右側、攻擊力用萬與億顯示、修正鏡頭偶爾亂跳
+- **操作**：二段跳、近戰不揮空等 `Hook.ini` 的開關，加能力值與技能點數不用再等半秒
+- **啟動**：跳過廣告與開頭動畫、移除登入畫面用不到的按鈕、可以同時開多個遊戲
+- **4GB 記憶體**：自動修改 `MapleStory.exe` 的檔頭，原檔備份成 `MapleStory.exe.2gb.bak`，需要 64 位元 Windows
+- **錯誤記錄**：遊戲閃退或自行關閉時，把原因寫進客戶端資料夾的 `Error.log`
+
+### 系統選項的新欄位
+
+需要 [`UI2.wz`](#選用的-wz-檔)，調整後立即生效。
+
+- **解析度**：800\*600、1024\*720、1280\*768、1600\*900、FHD、2K、4K。登入、商城與拍賣固定為 800\*600
+- **技能特效透明度**：自己與其他玩家分開調整，0% 為看不見
+- **傷害數字**：分別顯示或隱藏自己與其他玩家的傷害，補血數字一律顯示
+
+### 搭配 Frija-v113 伺服器的功能
+
+這些功能需要伺服器配合，請使用最新版的 Frija-v113。
+
+| 功能 | 伺服器要做的事 |
+|---|---|
+| 傷害上限，每一擊最高 999,999,999,999,999 | 在 `Settings.ini` 設定 `tms.MaxDamage`，預設 199999，存檔後自動套用 |
+| 傷害字型，每個玩家可以不同，彼此都看得到 | GM 輸入 `!damageskin 編號` 更換自己的字型，`0` 為原本的樣子。編號列在 [`Libs/damageskins.txt`](https://github.com/FCL2025/Frija-v113/blob/master/Libs/damageskins.txt)。玩家的客戶端需要 [`Effect2.wz`](#選用的-wz-檔) |
+| HP 與 MP 上限 999,999 | 不用設定 |
+| 攻擊力與防禦力不再限制在 1999，怪物也適用 | 不用設定。傷害仍受 `tms.MaxDamage` 限制，通常要一起調高 |
+| 商城顯示所有商品 | 不用設定 |
+| 準確分辨持續傷害與反射傷害是誰造成的 | 不用設定 |
+
+GM 的設定方式請看 [Frija-v113 的說明](https://github.com/FCL2025/Frija-v113#設定-gm選用)。
+
+> **注意**：攻擊力與防禦力的限制已經在登入器解除。舊版或其他伺服器可能把正常的傷害當成外掛而封鎖帳號。
+
+## 選用的 WZ 檔
+
+下面兩個檔案**沒有附在下載的壓縮檔內**，需要自行準備並放進客戶端資料夾。沒有它們也能正常遊玩，只是少了對應的功能。
+
+| 檔案 | 用途 | 需要的內容 |
+|---|---|---|
+| `UI2.wz` | 系統選項的新欄位 | 背景圖 `UIWindowNew.img/SysOpt/backgrnd` |
+| `Effect2.wz` | 傷害字型 | 新版結構的 `DamageSkin.img/<編號>/effect/`，內含 `NoRed0`、`NoRed1`、`NoCri0`、`NoCri1`、`NoCustom` |
+
+WZ 檔的版本必須和客戶端相同，可以用 [HaRepacker](https://github.com/lastbattle/Harepacker-resurrected) 轉換。
+
+## 更新
+
+1. 關閉遊戲。
+2. 下載[最新版](https://github.com/FCL2025/Frija-TMSLauncher/releases/latest)，覆蓋 `Launcher.exe` 與 `Hook.dll`。
+3. **保留自己的 `Hook.ini`**。新版多出來的設定沒有寫在裡面時會使用預設值，要更改再自己加上。
+
+自己架設伺服器的話，請一起[更新 Frija-v113](https://github.com/FCL2025/Frija-v113#更新到最新版)。
+
+## 常見問題
+
+**出現 `Please run in MapleStory directory`**
+`Launcher.exe` 沒有和 `MapleStory.exe` 放在同一個資料夾。
+
+**出現 `Can't find file Hook.dll` 或 `Windows error code: 225`**
+`Hook.dll` 沒有放進去，或被防毒軟體隔離。登入器會把 `Hook.dll` 載入遊戲，因此可能被誤判。
+請確認檔案是從這裡的 Releases 下載的，再把客戶端資料夾加入防毒軟體的排除清單。
+
+**出現 `Unable to inject dll into target`**
+先確認已安裝 [Visual C++ Redistributable x86](https://aka.ms/vs/17/release/vc_redist.x86.exe)，再看訊息裡的錯誤代碼。
+
+**無法連到登入伺服器**
+確認伺服器已經顯示「啟動完成」、`Hook.ini` 的 `ServerAddr` 正確，以及伺服器的防火牆有開放 TCP 8484。
+
+**可以登入，但選頻道後斷線**
+檢查伺服器 `Settings.ini` 的 `tms.IP`，以及防火牆是否開放頻道的埠（8586 起，每個頻道一個）。商城使用 8596。
+
+**系統選項沒有解析度**
+客戶端資料夾沒有 `UI2.wz`，見[選用的 WZ 檔](#選用的-wz-檔)。
+
+**遊戲閃退或自行關閉**
+[回報問題](https://github.com/FCL2025/Frija-TMSLauncher/issues)時，請附上客戶端資料夾的 `Error.log`，並說明當時在做什麼。
+
+## 其他版本的客戶端
+
+連線與移除檢查的部分沿用原專案，支援 v113～v194。上面的[功能](#功能)則只支援 v113。
+
+| 項目 | 版本 |
+|---|---|
+| 移除 HackShield | v113～v183 |
+| 移除 X3 | v184～v194 |
+| 無法移除 BC | v160～v165 |
+| 移除 `CWvsApp::Run` 的 CRC | v113～v182 |
+| 移除 `CWvsContext::OnEnterField` 的 CRC | v183～v194 |
+
+<details>
+<summary>使用 IMG 或多個 WZ 檔</summary>
+
+登入器會依照客戶端資料夾的內容自動選擇讀取方式，一般玩家不需要更改。
+
+**IMG（v113～v194）**
+
+1. 用 HaRepacker 把 `List.wz` 以外的所有 WZ 檔轉換到 `Data` 資料夾。
+2. 把 [`MoveImg.bat`](MoveImg.bat) 放進 `Data` 資料夾並執行，它會整理資料夾名稱。
+3. 把 `Base.wz` 移到客戶端資料夾以外的地方。
+
+**多個 WZ 檔（v113～v158）**
+
+1. 用 HaRepacker 開啟 `List.wz`，依照裡面的順序拆分其他 WZ 檔。
+2. 檔名依序為 `Character.wz`、`Character2.wz` … `Character99.wz`。
+3. 不需要在 `Base.wz` 加入對應的資料夾。
+
+</details>
+
+## 自行編譯
+
+只有要修改程式時才需要。使用 Visual Studio 2022 以上，安裝「使用 C++ 的桌面開發」與 v143 工具組。
+
+**Release**：選 `Release x86` 建置，檔案會輸出到 `Release\`。
+
+**Debug**
+
+1. 把 `Launcher/Launcher.cpp` 的 `GAME_DIR` 改成你的客戶端資料夾。
+2. 把 `Launcher` 設為起始專案。
+3. 以系統管理員身分執行 Visual Studio，選 `Debug x86` 再按 F5，就會用剛編譯好的 `Hook.dll` 啟動遊戲。
+4. 除錯訊息可以用 [DebugView](https://learn.microsoft.com/en-us/sysinternals/downloads/debugview) 查看。
+
+每次建置都會把新的設定加進 `GAME_DIR` 的 `Hook.ini`，已經設定的值會保留。
+
+`Hook/Resources/Config.h` 還有一些編譯時決定的選項，例如連線金鑰、封包 XOR，以及各項功能的開關。
+Frija-v113 不支援連線金鑰和封包 XOR，請維持預設。伺服器沒有告知傷害上限或傷害字型時，可以用
+`MaxDamage` 與 `DamageSkinID` 指定。
+
+## 致謝
+
+- [zhyonc](https://github.com/zhyonc)：原專案 [TMSLauncher](https://github.com/zhyonc/TMSLauncher) 的作者
+- [Riremito](https://github.com/Riremito)：[EmuClient](https://github.com/Riremito/EmuClient) 與 [Tools](https://github.com/Riremito/tools)
+- [iw2d](https://github.com/iw2d)：[kinoko_client](https://github.com/iw2d/kinoko_client)
+- [lastbattle](https://github.com/lastbattle)：[HaRepacker](https://github.com/lastbattle/Harepacker-resurrected)
