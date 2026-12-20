@@ -109,16 +109,10 @@ namespace {
 		}
 		// The client refuses skills on a mount or while morphed with a message, which must not appear for a jump
 		if (!bJumped || Field<int>(pUser, kRidingOffset) != 0 || Field<int>(pUser, kMorphOffset) != 0 || Field<int>(pUser, kFlashJumpedOffset) != 0) {
-			DEBUG(L"Flash jump is not allowed now");
-			SCANRES(bJumped);
-			SCANRES(Field<int>(pUser, kRidingOffset));
-			SCANRES(Field<int>(pUser, kMorphOffset));
-			SCANRES(Field<int>(pUser, kFlashJumpedOffset));
 			return false;
 		}
 		const DWORD dwSkillId = GetFlashJump();
 		if (dwSkillId == 0) {
-			DEBUG(L"The character has no flash jump");
 			return false;
 		}
 		const bool bFalling = CVecCtrl__IsFalling(pVecCtrl) != 0;
@@ -127,7 +121,6 @@ namespace {
 		CUserLocal__DoActiveSkill(pUser, dwSkillId, 0, nullptr);
 		bFlashJumping = false;
 		if (Field<int>(pUser, kFlashJumpedOffset) == 0) {
-			DEBUG(L"The client refused flash jump");
 			return true;
 		}
 		bJumped = false;
@@ -141,27 +134,6 @@ namespace {
 	// The client only allows flash jump while rising, which is less than 0.3 seconds: too short for pressing a key twice
 	int __fastcall IsFalling_Hook(void* ecx, void* edx) {
 		return bFlashJumping ? 0 : CVecCtrl__IsFalling(ecx);
-	}
-
-	// Says what the hook sees for every press, because most of the reasons to do nothing are ordinary jumps
-	void TraceJumpKey(void* pUser, int nLastPressed, bool bRepeated) {
-#if IS_DEBUG_MODE
-		void* pVecCtrl = GetVecCtrl(pUser);
-		std::wstring msg = L"Jump key: last=" + std::to_wstring(nLastPressed) + L" repeated=" + std::to_wstring(bRepeated) + L" jumped=" + std::to_wstring(bJumped);
-		if (pVecCtrl == nullptr) {
-			msg += L" no position";
-		}
-		else {
-			msg += L" foothold=" + std::to_wstring(Field<void*>(pVecCtrl, kFootholdOffset) != nullptr) +
-				L" rope=" + std::to_wstring(CVecCtrl__IsOnRope(pVecCtrl)) +
-				L" ladder=" + std::to_wstring(CVecCtrl__IsOnLadder(pVecCtrl)) +
-				L" swimming=" + std::to_wstring(CVecCtrl__IsSwimming(pVecCtrl)) +
-				L" flying=" + std::to_wstring(Field<CheckVecCtrl*>(pVecCtrl, 0)[kIsUserFlyingIndex](pVecCtrl)) +
-				L" falling=" + std::to_wstring(CVecCtrl__IsFalling(pVecCtrl));
-		}
-		msg += L" skill=" + std::to_wstring(GetFlashJump());
-		DEBUG(msg);
-#endif
 	}
 
 	// Without a DirectInput keyboard or while a text box has the focus, keys are window messages.
@@ -179,7 +151,6 @@ namespace {
 	void __fastcall JumpKey_Hook(void* ecx, void* edx, int bEnforced) {
 		const int nLastPressed = gInputSystem == nullptr ? 0 : Field<int>(gInputSystem, nLastPressedOffset);
 		const bool bRepeated = nLastPressed > 0 || bMessageRepeated;
-		TraceJumpKey(ecx, nLastPressed, bRepeated);
 		if (bRepeated || !TryFlashJump(ecx)) {
 			CUserLocal__Jump(ecx, bEnforced);
 		}
@@ -284,9 +255,6 @@ namespace DoubleJump {
 			WriteCall(kTranslateMessageCall, TranslateMessage_Hook);
 		for (const auto& call : kJumpCalls) {
 			ok = ok && WriteCall(call.dwCall, call.pHook);
-		}
-		if (ok) {
-			DEBUG(L"Double jump is on");
 		}
 		return ok;
 	}
