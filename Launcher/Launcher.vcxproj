@@ -77,14 +77,18 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="IniFile.cpp" />
     <ClCompile Include="Injector.cpp" />
     <ClCompile Include="LargeAddress.cpp" />
     <ClCompile Include="Launcher.cpp" />
+    <ClCompile Include="Updater.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="IniFile.h" />
     <ClInclude Include="Injector.h" />
     <ClInclude Include="LargeAddress.h" />
     <ClInclude Include="resource.h" />
+    <ClInclude Include="Updater.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Launcher.rc" />

@@ -1,5 +1,6 @@
 #include "Injector.h"
 #include "LargeAddress.h"
+#include "Updater.h"
 #include <shlwapi.h>
 #pragma comment(lib, "Shlwapi.lib")
 
@@ -49,12 +50,18 @@ int main() {
 		MessageBox(NULL, L"Please run in MapleStory directory", L"Launcher", MB_OK | MB_ICONINFORMATION);
 		return 1;
 	}
+	Updater::CleanUp(exeDir);
 #endif
 	if (!PathExists(wDllPath)) {
 		std::wstring msg = L"Can't find file " + std::wstring(DLL_NAME);
 		MessageBox(NULL, msg.c_str(), L"Launcher", MB_OK | MB_ICONERROR);
 		return 1;
 	}
+#if !IS_DEV
+	if (Updater::Run(exeDir)) {
+		return 0;
+	}
+#endif
 	// The client also runs with 2GB, so a failure doesn't stop the start
 	LargeAddress::Enable(wTargetPath);
 	Injector injector(wTargetPath, wDllPath);

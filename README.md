@@ -66,13 +66,14 @@ ServerAddr=127.0.0.1
 |---|---|---|
 | `ServerAddr` | `127.0.0.1` | 伺服器的 IP 或網域 |
 | `LoginServerPort` | `8484` | 登入伺服器的埠，Frija-v113 請維持預設 |
+| `AutoUpdate` | `true` | 啟動時檢查登入器有沒有新版 |
 | `WindowTitle` | `Frija-v113` | 遊戲視窗標題 |
 | `DoubleJump` | `true` | 在空中再按一次跳躍鍵就使用二段跳，角色需要學會二段跳技能 |
 | `NoMeleeSwing` | `false` | 弓、弩、拳套、火槍貼著怪物時照樣射擊與施放技能，不會變成揮打 |
 | `NoActionLock` | `false` | 攻擊或被撞擊後可以馬上換裝備、換頻道、進商城 |
 | `PrimaryStatOnly` | `false` | 自動配點把所有點數加到職業的主要屬性 |
 
-後四項填 `true`（開啟）或 `false`（關閉）。
+`AutoUpdate` 和後四項填 `true`（開啟）或 `false`（關閉）。
 
 ## 功能
 
@@ -125,6 +126,14 @@ GM 的設定方式請看 [Frija-v113 的說明](https://github.com/FCL2025/Frija
 WZ 檔的版本必須和客戶端相同，可以用 [HaRepacker](https://github.com/lastbattle/Harepacker-resurrected) 轉換。
 
 ## 更新
+
+`Launcher.exe` 啟動時會檢查有沒有新版。選「更新並開始遊戲」就會自動下載並更換檔案，`Hook.ini` 的設定會保留，新版多出來的設定也會自動加上。
+
+不想更新時選「這次先不更新」。勾選「不要再提醒這個版本」後，下一個版本才會再詢問。要完全關閉檢查，把 `Hook.ini` 的 `AutoUpdate` 改成 `false`。
+
+### 手動更新
+
+v1.0.2 以前的版本沒有自動更新，需要手動更新一次。自動更新失敗或使用 Windows 10 1803 以前的系統時也用這個方法。
 
 1. 關閉遊戲。
 2. 下載[最新版](https://github.com/FCL2025/Frija-TMSLauncher/releases/latest)，覆蓋 `Launcher.exe` 與 `Hook.dll`。
