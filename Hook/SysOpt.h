@@ -6,4 +6,6 @@ namespace SysOpt {
 	bool Hook();
 	// The two skill effect rows, the window must be hooked
 	bool HookSkillEffect();
+	// The damage number row, the window must be hooked
+	bool HookDamageNumber();
 }

@@ -36,4 +36,7 @@ namespace Config {
 	// SkillEffect
 	// Add the opacity of skill effects to the system option window, TMS113 only. Needs IsChangeResolution
 	const bool IsChangeSkillEffect = true;
+	// DamageNumber
+	// Add the visibility of damage numbers to the system option window, TMS113 only. Needs IsChangeResolution
+	const bool IsChangeDamageNumber = true;
 } 

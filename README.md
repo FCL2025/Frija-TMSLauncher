@@ -11,6 +11,7 @@ TW MapleStory v113-v194 Launcher
 - Show every cash shop item: The Frija-v113 server only sends the items that are not for sale, so the shop no longer depends on the packet size, TMS113 only
 - Choose the resolution in the system option window: 800*600, 1024*720, 1280*768, 1600*900, FHD, 2K and 4K, takes effect at once. The background is `UI2.wz/UIWindowNew.img/SysOpt/backgrnd`; without it the window stays as it was. Login, cash shop and auction are always 800*600. Set `IsChangeResolution` in `Config.h`, TMS113 only
 - Opacity of skill effects in the system option window: One slider for your own skills and one for other players, 0% (invisible) to 100% in steps of 5%, takes effect at once. Needs the resolution option and its background. Set `IsChangeSkillEffect` in `Config.h`, TMS113 only
+- Show or hide damage numbers in the system option window: One check box for your own damage and one for other players, takes effect at once. Healing is always shown. Needs the resolution option and its background. Set `IsChangeDamageNumber` in `Config.h`, TMS113 only
 - Remove locale check: Still displays unknown text
 - Redirect: Modify connection ip and port or resolve remote domain
 - Send connection key to server(optional)：Avoid using cmd bat to connect login server

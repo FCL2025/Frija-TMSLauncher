@@ -104,8 +104,13 @@ namespace {
 				if (!Resolution::Hook() || !SysOpt::Hook()) {
 					DEBUG(L"Unable to add the resolution option");
 				}
-				else if (Config::IsChangeSkillEffect && !SysOpt::HookSkillEffect()) {
-					DEBUG(L"Unable to add the skill effect options");
+				else {
+					if (Config::IsChangeSkillEffect && !SysOpt::HookSkillEffect()) {
+						DEBUG(L"Unable to add the skill effect options");
+					}
+					if (Config::IsChangeDamageNumber && !SysOpt::HookDamageNumber()) {
+						DEBUG(L"Unable to add the damage number options");
+					}
 				}
 			}
 			if (!AntiCheat::RemoveRenderFrameCheck(gMapleR)) {
