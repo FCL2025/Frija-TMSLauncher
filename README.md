@@ -28,7 +28,7 @@ TW MapleStory v113-v194 Launcher
 - Change max damage: Uses the max damage that the server announces, up to 999,999,999,999,999 per hit, TMS113 only. For servers that don't announce one, set `MaxDamage` in `Config.h`, up to 2,147,483,647
 - Damage skins: Uses the skins of a newer client in `Effect2.wz`, with animated pictures and the units 萬, 億 and 兆. The server decides the skin of every player, so everyone sees the skins of the others, see [DamageSkin](#damageskin), TMS113 only
 - Remove the limit of 1999 total weapon attack, magic attack and both defenses, of the player and of monsters, and the limit of 199,999 for a hit of a monster. Raise the max damage as well, otherwise it limits every hit. Set `IsNoAttackLimit` in `Config.h`, TMS113 only
-- Raise the limit of 30,000 HP to 999,999. The server has to send the HP behind the last field of its packets, see `HpTail.java` in Frija-v113, otherwise nothing changes. MP keeps its limit. Set `IsMoreHp` in `Config.h`, TMS113 only
+- Raise the limit of 30,000 HP and MP to 999,999. The server has to send the values behind the last field of its packets, see `HpTail.java` in Frija-v113, otherwise nothing changes. Set `IsMoreHp` in `Config.h`, TMS113 only
 - Use up to 4GB of memory instead of 2GB: `Launcher.exe` sets a flag in `MapleStory.exe` before the start and keeps the original file as `MapleStory.exe.2gb.bak`. Needs 64-bit Windows, TMS113 only
 - Remove CRC: Prevent client crashes after 30 seconds or upon entering field
 

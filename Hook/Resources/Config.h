@@ -35,7 +35,7 @@ namespace Config {
 	// Count a total attack or defense of more than 1999, weapon or magic, of the player and of monsters, and hits of monsters above 199,999, TMS113 only
 	const bool IsNoAttackLimit = true;
 	// MaxHp
-	// HP up to 999,999 instead of 30,000 on a server that sends it, TMS113 only
+	// HP and MP up to 999,999 instead of 30,000 on a server that sends it, TMS113 only
 	const bool IsMoreHp = true;
 	// Wnd
 	const bool IsMultipleClient = true;

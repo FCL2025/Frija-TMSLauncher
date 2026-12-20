@@ -96,7 +96,7 @@ namespace {
 				DEBUG(L"Unable to remove the attack limit");
 			}
 			if (Config::IsMoreHp && !MaxHp::Raise()) {
-				DEBUG(L"Unable to raise the HP limit");
+				DEBUG(L"Unable to raise the HP and MP limit");
 			}
 			// Game window is loaded
 			if (!Wnd::FixWindowMode(gMapleR)) {

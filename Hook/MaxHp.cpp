@@ -3,17 +3,20 @@
 #include <intrin.h>
 
 namespace {
-	// PlayerStats.MAX_HP of Frija-v113 must be the same. More digits don't fit the status bar, and from 7 million on
-	// the client's own multiplications with HP would overflow
-	const int kMaxHp = 999999;
-	const int kMinHp = 50; // The client never lowers the max HP below it
+	// For HP and MP. PlayerStats.MAX_HP and MAX_MP of Frija-v113 must be the same. More digits don't fit the status bar,
+	// and from 7 million on the client's own multiplications with HP would overflow
+	const int kLimit = 999999;
+	const int kMinHp = 50; // The client never lowers the max HP and max MP below it
+	const int kMinMp = 5;
 
 	// HpTail.java of Frija-v113 writes the real values behind the last field of a packet, because the fields have 16 bits:
-	// int HP, int max HP, int mark. Both sides must keep the same format. Without it the fields are used
-	const DWORD kTailMark = 0xC8504D48;
+	// int HP, int max HP, int MP, int max MP, int mark. Both sides must keep the same format. Without it the fields are used
+	const DWORD kTailMark = 0xC8504D50;
 	struct Tail {
 		int nHp;
 		int nMaxHp;
+		int nMp;
+		int nMaxMp;
 		DWORD dwMark;
 	};
 	const size_t kPacketBufferOffset = 0x8; // CInPacket
@@ -22,6 +25,7 @@ namespace {
 
 	// GW_CharacterStat: 4 bytes of data and 4 bytes of checksum for each value
 	const size_t kMaxHpOffset = 0x6B;
+	const size_t kMaxMpOffset = 0x7B;
 
 	const DWORD kReadShort = 0x004754BB; // short __cdecl (const void* pData, DWORD dwChecksum), throws if it doesn't match
 	const DWORD kWriteShort = 0x004F59B2; // DWORD __fastcall (short nValue, void* pData), returns the checksum
@@ -31,7 +35,7 @@ namespace {
 	static auto WriteInt = reinterpret_cast<DWORD(__fastcall*)(int nValue, void* pData)>(kWriteInt);
 	static auto CInPacket__Decode2 = reinterpret_cast<short(__thiscall*)(void* ecx)>(kDecode2);
 
-	// Every read of HP and max HP, and the instruction behind it that uses only 16 bits of the result
+	// Every read of HP, MP and their maximum, and the instruction behind it that uses only 16 bits of the result
 	const struct {
 		DWORD dwCall;
 		DWORD dwUse; // 0 if all 32 bits are used, or 16 are enough
@@ -78,6 +82,31 @@ namespace {
 		{ 0x008DD11D, 0x008DD175, 4, { 0x0F, 0xBF, 0x4D, 0xE0 }, { 0x8B, 0x4D, 0xE0, 0x90 } },
 		{ 0x008DD5F8, 0x008DD653, 4, { 0x0F, 0xBF, 0x4D, 0xD4 }, { 0x8B, 0x4D, 0xD4, 0x90 } },
 		{ 0x008DDCB2, 0x008DBAC9, 3, { 0x0F, 0xBF, 0xC0 }, { 0x90, 0x90, 0x90 } },
+		// MP
+		{ 0x004F0246 }, // Both encode it as a short
+		{ 0x004F07B0 },
+		{ 0x0076E118, 0x0076E11D, 3, { 0x0F, 0xBF, 0xC0 }, { 0x90, 0x90, 0x90 } },
+		{ 0x0076E317 }, // MP that a skill costs
+		{ 0x008D5A38, 0x008D5A5B, 4, { 0x0F, 0xBF, 0x4D, 0xDC }, { 0x8B, 0x4D, 0xDC, 0x90 } }, // Stat window
+		{ 0x008E8F48, 0x008E8F70, 4, { 0x0F, 0xBF, 0x4D, 0xE0 }, { 0x8B, 0x4D, 0xE0, 0x90 } }, // Status bar
+		{ 0x0096579A, 0x009657BF, 3, { 0x0F, 0xBF, 0xCE }, { 0x8B, 0xCE, 0x90 } }, // movsx ecx, si
+		{ 0x0096810B, 0x00968110, 3, { 0x0F, 0xBF, 0xC0 }, { 0x90, 0x90, 0x90 } },
+		{ 0x009777FF, 0x00977815, 3, { 0x0F, 0xBF, 0xC9 }, { 0x90, 0x90, 0x90 } }, // Magic guard. movsx ecx, cx
+		{ 0x0097A30B, 0x0097A327, 4, { 0x0F, 0xBF, 0x45, 0xF0 }, { 0x8B, 0x45, 0xF0, 0x90 } }, // Automatic potion of the pet
+		{ 0x00986C60, 0x00986C72, 3, { 0x0F, 0xBF, 0xC0 }, { 0x90, 0x90, 0x90 } },
+		{ 0x00A1F578, 0x00A1F57D, 3, { 0x0F, 0xBF, 0xC0 }, { 0x90, 0x90, 0x90 } },
+		// Max MP without equipment and buffs
+		{ 0x004F025C }, // Both encode it as a short
+		{ 0x004F07CC },
+		{ 0x004F0B72, 0x004F0BF6, 4, { 0x0F, 0xBF, 0x4D, 0xDC }, { 0x8B, 0x4D, 0xDC, 0x90 } },
+		{ 0x007844B0, 0x007844B7, 3, { 0x0F, 0xBF, 0xC8 }, { 0x8B, 0xC8, 0x90 } }, // Start of the total
+		{ 0x007906D2 }, // Full MP after a level up
+		{ 0x008DB5ED, 0x008DB609, 3, { 0x0F, 0xBF, 0xCB }, { 0x8B, 0xCB, 0x90 } }, // Stat window, until the end
+		{ 0x008DB820, 0x008DB87C, 4, { 0x0F, 0xBF, 0x4D, 0xEC }, { 0x8B, 0x4D, 0xEC, 0x90 } },
+		{ 0x008DC01A, 0x008DC037, 4, { 0x0F, 0xBF, 0x4D, 0x08 }, { 0x8B, 0x4D, 0x08, 0x90 } },
+		{ 0x008DD006, 0x008DD05E, 4, { 0x0F, 0xBF, 0x4D, 0xDC }, { 0x8B, 0x4D, 0xDC, 0x90 } },
+		{ 0x008DD55D, 0x008DD57A, 4, { 0x0F, 0xBF, 0x4D, 0xD0 }, { 0x8B, 0x4D, 0xD0, 0x90 } },
+		{ 0x008DDCC1, 0x008DBB73, 3, { 0x0F, 0xBF, 0xC0 }, { 0x90, 0x90, 0x90 } },
 	};
 
 	// movsx eax, word ptr [ebp - 10h]. AttackLimit rewrites the code around it and moves it by one byte
@@ -96,33 +125,51 @@ namespace {
 		// Max HP
 		0x004F04E3,
 		0x004F09F2,
+		// MP, in the same order
+		0x004F04F7,
+		0x004F0A0C,
+		0x0076E325,
+		0x007906DE,
+		0x0098707A,
+		// Max MP
+		0x004F050B,
+		0x004F0A26,
 	};
-	const DWORD kHpDecodes[] = { 0x004F04C5, 0x004F09CE, 0x0077BD8C };
-	const DWORD kMaxHpDecodes[] = { 0x004F04D9, 0x004F09E8 };
 
-	// Total max HP with equipment and buffs. The client limits it to 30000 after the percentage, so the limit moves there
-	const DWORD kTotalWrite = 0x00784864;
+	// Total max HP and MP with equipment and buffs. The client limits them to 30000 after the percentage, so the limit
+	// moves there
+	const DWORD kTotalWrites[] = { 0x00784864, 0x0078488E };
 	const DWORD kTotalLimit = 0x0078489F;
 	const BYTE kTotalCode[] = {
-		0xBB, 0x30, 0x75, 0x00, 0x00, // mov ebx, 30000, also used for MP below
+		0xBB, 0x30, 0x75, 0x00, 0x00, // mov ebx, 30000
 		0x3B, 0xC3, 0x59, 0x59, // cmp eax, ebx; pop ecx; pop ecx
 		0x7E, 0x0D, // jle
 	};
 	const size_t kTotalJump = 9;
+	const DWORD kTotalMpLimit = 0x007848C3;
+	const size_t kTotalMpCode = 5; // The same code for MP, without the mov
 	const BYTE kJmp = 0xEB;
 
-	// More max HP with a level or an ability point, calculated by the client itself
-	const DWORD kAdd = 0x00790C05;
-	const DWORD kAddEnd = 0x00790C4C; // The same for MP
-	const BYTE kAddCode[] = {
+	// More max HP or MP with a level or an ability point, calculated by the client itself
+	const DWORD kAddHp = 0x00790C05;
+	const DWORD kAddHpEnd = 0x00790C4C;
+	const BYTE kAddHpCode[] = {
 		0x8B, 0x45, 0x08, 0xFF, 0x70, 0x6F, // mov eax, [ebp + 8]; push [eax + 6Fh]
 		0x8D, 0x78, 0x6B, 0x57, // lea edi, [eax + 6Bh]; push edi
 		0xE8, 0xA7, 0x48, 0xCE, 0xFF, // call kReadShort
-		0x66, 0x3B, 0xC6, 0x59, 0x59, 0x7D, 0x31, // cmp ax, si; pop ecx; pop ecx; jge kAddEnd
+		0x66, 0x3B, 0xC6, 0x59, 0x59, 0x7D, 0x31, // cmp ax, si; pop ecx; pop ecx; jge kAddHpEnd
+	};
+	const DWORD kAddMp = 0x00790C52;
+	const DWORD kAddMpEnd = 0x00790C99;
+	const BYTE kAddMpCode[] = {
+		0x8B, 0x45, 0x08, 0xFF, 0x70, 0x7F, // mov eax, [ebp + 8]; push [eax + 7Fh]
+		0x8D, 0x78, 0x7B, 0x57, // lea edi, [eax + 7Bh]; push edi
+		0xE8, 0x5A, 0x48, 0xCE, 0xFF, // call kReadShort
+		0x66, 0x3B, 0xC6, 0x59, 0x59, 0x7D, 0x31, // cmp ax, si; pop ecx; pop ecx; jge kAddMpEnd
 	};
 
-	// The button for more max HP in the stat window. cmp eax, 30000
-	const DWORD kButtonLimit = 0x008DCCA8;
+	// The buttons for more max HP and MP in the stat window. cmp eax, 30000
+	const DWORD kButtonLimits[] = { 0x008DCCA8, 0x008DCD3C };
 	const BYTE kButtonCode[] = { 0x3D, 0x30, 0x75, 0x00, 0x00 };
 
 	static const DWORD dwKey = (DWORD)__rdtsc();
@@ -132,12 +179,12 @@ namespace {
 	}
 
 	// The client copies data and checksum as they are, so a value can't depend on its address
-	DWORD __fastcall WriteHp(int nValue, DWORD* pData) {
+	DWORD __fastcall WriteValue(int nValue, DWORD* pData) {
 		*pData = (DWORD)nValue ^ dwKey;
 		return GetChecksum(*pData);
 	}
 
-	int __cdecl ReadHp(const DWORD* pData, DWORD dwChecksum) {
+	int __cdecl ReadValue(const DWORD* pData, DWORD dwChecksum) {
 		const DWORD dwData = *pData;
 		if (GetChecksum(dwData) != dwChecksum) {
 			return ReadShort(pData, dwChecksum); // Throws, the same as for every other changed value
@@ -158,32 +205,46 @@ namespace {
 	}
 
 	int Select(int nValue, int nReal) {
-		return nReal <= 0 ? nValue : min(nReal, kMaxHp);
+		return nReal <= 0 ? nValue : min(nReal, kLimit);
 	}
 
-	int __fastcall DecodeHp(void* iPacket) {
+	template <int Tail::* pValue>
+	int __fastcall DecodeValue(void* iPacket) {
 		const int nValue = CInPacket__Decode2(iPacket);
 		const Tail* pTail = GetTail(iPacket);
-		return pTail == nullptr ? nValue : Select(nValue, pTail->nHp);
+		return pTail == nullptr ? nValue : Select(nValue, pTail->*pValue);
 	}
 
-	int __fastcall DecodeMaxHp(void* iPacket) {
-		const int nValue = CInPacket__Decode2(iPacket);
-		const Tail* pTail = GetTail(iPacket);
-		return pTail == nullptr ? nValue : Select(nValue, pTail->nMaxHp);
-	}
+	const struct {
+		DWORD dwCall;
+		int(__fastcall* pDecode)(void* iPacket);
+	} kDecodes[] = {
+		// All stats of a character
+		{ 0x004F04C5, DecodeValue<&Tail::nHp> },
+		{ 0x004F04D9, DecodeValue<&Tail::nMaxHp> },
+		{ 0x004F04ED, DecodeValue<&Tail::nMp> },
+		{ 0x004F0501, DecodeValue<&Tail::nMaxMp> },
+		// Changed stats
+		{ 0x004F09CE, DecodeValue<&Tail::nHp> },
+		{ 0x004F09E8, DecodeValue<&Tail::nMaxHp> },
+		{ 0x004F0A02, DecodeValue<&Tail::nMp> },
+		{ 0x004F0A1C, DecodeValue<&Tail::nMaxMp> },
+		// Entering a map
+		{ 0x0077BD8C, DecodeValue<&Tail::nHp> },
+	};
 
 	DWORD __fastcall WriteTotal(int nValue, void* pData) {
-		return WriteInt(min(nValue, kMaxHp), pData);
+		return WriteInt(min(nValue, kLimit), pData);
 	}
 
-	BOOL __stdcall AddMaxHp(BYTE* pStat, int nDelta) {
-		DWORD* pData = (DWORD*)(pStat + kMaxHpOffset);
-		const int nMaxHp = ReadHp(pData, pData[1]);
-		if (nMaxHp >= kMaxHp) {
+	template <size_t uOffset, int nMin>
+	BOOL __stdcall AddMax(BYTE* pStat, int nDelta) {
+		DWORD* pData = (DWORD*)(pStat + uOffset);
+		const int nMax = ReadValue(pData, pData[1]);
+		if (nMax >= kLimit) {
 			return FALSE;
 		}
-		pData[1] = WriteHp(min(max(nMaxHp + nDelta, kMinHp), kMaxHp), pData);
+		pData[1] = WriteValue(min(max(nMax + nDelta, nMin), kLimit), pData);
 		return TRUE;
 	}
 
@@ -232,62 +293,71 @@ namespace {
 				return false;
 			}
 		}
-		for (DWORD dwCall : kHpDecodes) {
-			if (!IsCall(dwCall, kDecode2)) {
+		for (const auto& decode : kDecodes) {
+			if (!IsCall(decode.dwCall, kDecode2)) {
 				return false;
 			}
 		}
-		for (DWORD dwCall : kMaxHpDecodes) {
-			if (!IsCall(dwCall, kDecode2)) {
+		for (DWORD dwCall : kTotalWrites) {
+			if (!IsCall(dwCall, kWriteInt)) {
 				return false;
 			}
 		}
-		return IsCall(kTotalWrite, kWriteInt) && IsCode(kTotalLimit, kTotalCode, sizeof(kTotalCode)) &&
-			IsCode(kAdd, kAddCode, sizeof(kAddCode)) && IsCode(kButtonLimit, kButtonCode, sizeof(kButtonCode)) && FindPetUse() != 0;
+		for (DWORD dwAddress : kButtonLimits) {
+			if (!IsCode(dwAddress, kButtonCode, sizeof(kButtonCode))) {
+				return false;
+			}
+		}
+		return IsCode(kTotalLimit, kTotalCode, sizeof(kTotalCode)) &&
+			IsCode(kTotalMpLimit, kTotalCode + kTotalMpCode, sizeof(kTotalCode) - kTotalMpCode) &&
+			IsCode(kAddHp, kAddHpCode, sizeof(kAddHpCode)) && IsCode(kAddMp, kAddMpCode, sizeof(kAddMpCode)) && FindPetUse() != 0;
 	}
 
-	bool WriteAdd() {
-		BYTE code[sizeof(kAddCode)] = {
-			0xFF, 0x75, 0xF8, // push [ebp - 8], the difference
+	bool WriteAdd(DWORD dwAdd, DWORD dwEnd, BYTE bDelta, const void* pAddMax) {
+		BYTE code[sizeof(kAddHpCode)] = {
+			0xFF, 0x75, bDelta, // push [ebp + bDelta], the difference
 			0xFF, 0x75, 0x08, // push [ebp + 8]
-			0xE8, 0, 0, 0, 0, // call AddMaxHp
+			0xE8, 0, 0, 0, 0, // call pAddMax
 			0x85, 0xC0, 0x74, 0x03, // test eax, eax; jz
 			0x6A, 0x01, 0x5B, // push 1; pop ebx, the stats have changed
-			0xEB, (BYTE)(kAddEnd - (kAdd + 20)), // jmp kAddEnd
+			0xEB, (BYTE)(dwEnd - (dwAdd + 20)), // jmp dwEnd
 			0x90, 0x90,
 		};
-		*(DWORD*)(code + 7) = (DWORD)&AddMaxHp - (kAdd + 11);
-		return WriteMemory(kAdd, code, sizeof(code));
+		*(DWORD*)(code + 7) = (DWORD)pAddMax - (dwAdd + 11);
+		return WriteMemory(dwAdd, code, sizeof(code));
 	}
 }
 
 namespace MaxHp {
 	bool Raise() {
 		if (!CheckClient()) {
-			DEBUG(L"Unable to match the HP of the client");
+			DEBUG(L"Unable to match the HP and MP of the client");
 			return false;
 		}
 		// No player exists yet, so nothing is stored in the old format. Every place has to change, a part of them is useless
 		bool bWritten = WriteMemory(FindPetUse(), kPetPatch, sizeof(kPetPatch));
 		for (const auto& read : kReads) {
-			bWritten &= WriteCall(read.dwCall, ReadHp);
+			bWritten &= WriteCall(read.dwCall, ReadValue);
 			if (read.dwUse != 0) {
 				bWritten &= WriteMemory(read.dwUse, read.patch, read.size);
 			}
 		}
 		for (DWORD dwCall : kWrites) {
-			bWritten &= WriteCall(dwCall, WriteHp);
+			bWritten &= WriteCall(dwCall, WriteValue);
 		}
-		for (DWORD dwCall : kHpDecodes) {
-			bWritten &= WriteCall(dwCall, DecodeHp);
+		for (const auto& decode : kDecodes) {
+			bWritten &= WriteCall(decode.dwCall, decode.pDecode);
 		}
-		for (DWORD dwCall : kMaxHpDecodes) {
-			bWritten &= WriteCall(dwCall, DecodeMaxHp);
+		for (DWORD dwCall : kTotalWrites) {
+			bWritten &= WriteCall(dwCall, WriteTotal);
 		}
-		bWritten &= WriteCall(kTotalWrite, WriteTotal);
 		bWritten &= WriteMemory(kTotalLimit + kTotalJump, &kJmp, sizeof(kJmp));
-		bWritten &= WriteAdd();
-		bWritten &= WriteMemory(kButtonLimit + 1, &kMaxHp, sizeof(kMaxHp));
+		bWritten &= WriteMemory(kTotalMpLimit + kTotalJump - kTotalMpCode, &kJmp, sizeof(kJmp));
+		bWritten &= WriteAdd(kAddHp, kAddHpEnd, 0xF8, AddMax<kMaxHpOffset, kMinHp>);
+		bWritten &= WriteAdd(kAddMp, kAddMpEnd, 0xF4, AddMax<kMaxMpOffset, kMinMp>);
+		for (DWORD dwAddress : kButtonLimits) {
+			bWritten &= WriteMemory(dwAddress + 1, &kLimit, sizeof(kLimit));
+		}
 		return bWritten;
 	}
 }
