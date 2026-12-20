@@ -16,6 +16,8 @@ namespace {
 	const size_t kVecCtrlOffset = 0xF00; // The IWzVector2D of it
 	const size_t kFlashJumpedOffset = 0x2814; // Set by flash jump, cleared on a foothold, ladder or rope
 	const size_t kVecCtrlInterfaceOffset = 0xC; // CVecCtrl
+	const size_t kSpeedYOffset = 0x68; // Scrambled, with its checksum behind it
+	const size_t kSpeedYChecksumOffset = 0x78;
 	const size_t kFootholdOffset = 0x110;
 	const size_t kCharacterDataOffset = 0x2084; // CWvsContext
 
@@ -45,9 +47,18 @@ namespace {
 	static auto CVecCtrl__IsOnRope = reinterpret_cast<CheckVecCtrl>(kIsOnRope);
 	static auto CVecCtrl__IsOnLadder = reinterpret_cast<CheckVecCtrl>(kIsOnLadder);
 	const size_t kIsUserFlyingIndex = 2; // Virtual function
+	// The same for IsFalling. Flash jump is the only caller
+	const DWORD kIsFalling = 0x0098BC15;
+	const DWORD kIsFallingCall = 0x0098B9FD;
+	static auto CVecCtrl__IsFalling = reinterpret_cast<CheckVecCtrl>(kIsFalling);
+	// TMS113 unsigned int __thiscall _ZtlSecureTear<double>(double *this, double value), returns the checksum
+	const DWORD kWriteSpeed = 0x009D3734;
+	static auto WriteSpeed = reinterpret_cast<DWORD(__thiscall*)(void* ecx, double value)>(kWriteSpeed);
 
 	// The player is in the air because of a jump and hasn't used flash jump since
 	static bool bJumped = false;
+	// Flash jump is used by the jump key right now
+	static bool bFlashJumping = false;
 
 	template <typename T>
 	T& Field(void* pObject, size_t offset) {
@@ -84,21 +95,43 @@ namespace {
 	// Returns false if the key is an ordinary jump
 	bool TryFlashJump(void* pUser) {
 		void* pVecCtrl = GetVecCtrl(pUser);
+		if (pVecCtrl == nullptr || IsAttached(pVecCtrl) || IsFloating(pVecCtrl)) {
+			return false;
+		}
 		// The client refuses skills on a mount or while morphed with a message, which must not appear for a jump
-		if (!bJumped || pVecCtrl == nullptr || IsAttached(pVecCtrl) || IsFloating(pVecCtrl) ||
-			Field<int>(pUser, kRidingOffset) != 0 || Field<int>(pUser, kMorphOffset) != 0 || Field<int>(pUser, kFlashJumpedOffset) != 0) {
+		if (!bJumped || Field<int>(pUser, kRidingOffset) != 0 || Field<int>(pUser, kMorphOffset) != 0 || Field<int>(pUser, kFlashJumpedOffset) != 0) {
+			DEBUG(L"Flash jump is not allowed now");
+			SCANRES(bJumped);
+			SCANRES(Field<int>(pUser, kRidingOffset));
+			SCANRES(Field<int>(pUser, kMorphOffset));
+			SCANRES(Field<int>(pUser, kFlashJumpedOffset));
 			return false;
 		}
 		const DWORD dwSkillId = GetFlashJump();
 		if (dwSkillId == 0) {
+			DEBUG(L"The character has no flash jump");
 			return false;
 		}
-		// The same as pressing the key of the skill, so the client checks MP, status and falling by itself
+		const bool bFalling = CVecCtrl__IsFalling(pVecCtrl) != 0;
+		// The same as pressing the key of the skill, so the client checks MP and status by itself
+		bFlashJumping = true;
 		CUserLocal__DoActiveSkill(pUser, dwSkillId, 0, nullptr);
-		if (Field<int>(pUser, kFlashJumpedOffset) != 0) {
-			bJumped = false;
+		bFlashJumping = false;
+		if (Field<int>(pUser, kFlashJumpedOffset) == 0) {
+			DEBUG(L"The client refused flash jump");
+			return true;
+		}
+		bJumped = false;
+		// The skill only adds its speed in the next update, which would hardly stop a fall
+		if (bFalling) {
+			Field<DWORD>(pVecCtrl, kSpeedYChecksumOffset) = WriteSpeed((BYTE*)pVecCtrl + kSpeedYOffset, 0);
 		}
 		return true;
+	}
+
+	// The client only allows flash jump while rising, which is less than 0.3 seconds: too short for pressing a key twice
+	int __fastcall IsFalling_Hook(void* ecx, void* edx) {
+		return bFlashJumping ? 0 : CVecCtrl__IsFalling(ecx);
 	}
 
 	// Holding the key repeats it, which must not use the skill
@@ -176,6 +209,8 @@ namespace {
 			{ kIsSwimming, { 0x55, 0x8B, 0xEC, 0x51, 0x51 } },
 			{ kIsOnRope, { 0x56, 0x57, 0xFF, 0xB1, 0x2C } },
 			{ kIsOnLadder, { 0x56, 0x57, 0xFF, 0xB1, 0x2C } },
+			{ kIsFalling, { 0x83, 0xB9, 0x10, 0x01, 0x00 } },
+			{ kWriteSpeed, { 0x55, 0x8B, 0xEC, 0x83, 0xEC } },
 		};
 		for (const auto& function : functions) {
 			if (memcmp((const void*)function.dwAddress, function.code, sizeof(function.code)) != 0) {
@@ -187,7 +222,7 @@ namespace {
 				return false;
 			}
 		}
-		return true;
+		return IsCallTo(kIsFallingCall, kIsFalling);
 	}
 }
 
@@ -202,7 +237,8 @@ namespace DoubleJump {
 		SADDR(&_CUserLocal__Init, 0x009638AB);
 		bool ok = SHOOK(true, &_CVecCtrl__Jump, CVecCtrl__Jump_Hook) &&
 			SHOOK(true, &_CUserLocal__MoveAction, CUserLocal__MoveAction_Hook) &&
-			SHOOK(true, &_CUserLocal__Init, CUserLocal__Init_Hook);
+			SHOOK(true, &_CUserLocal__Init, CUserLocal__Init_Hook) &&
+			WriteCall(kIsFallingCall, IsFalling_Hook);
 		for (const auto& call : kJumpCalls) {
 			ok = ok && WriteCall(call.dwCall, call.pHook);
 		}
