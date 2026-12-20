@@ -10,7 +10,7 @@ namespace {
 	const wchar_t* const kBackgroundPath = L"UI/UIWindowNew.img/SysOpt/backgrnd";
 	// The new background has 4 more rows of 30 pixels
 	const DWORD kButtonY = 0x136;
-	const DWORD kNewButtonY = kButtonY + 120;
+	const DWORD kNewButtonY = kButtonY + 120 + 1; // One pixel lower than in the original window
 
 	// Same column and size as the other two combo boxes, 30 pixels below monster info
 	const int kComboX = 0x43;
@@ -34,7 +34,7 @@ namespace {
 
 	// Check boxes for damage numbers, in the last row. The field is 28 pixels high and starts at kDamageFieldY,
 	// the box and the text are both 12, so 8 pixels are left above and below them.
-	// The first box is in the same column as the one for screen effects, 24 pixels are between the two options
+	// 24 pixels are between the two options, and their middle is the middle of a slider above at 50%
 	const int kDamageFieldY = 0x188;
 	const int kDamageFieldHeight = 28;
 	const int kCheckBoxSize = 12;
@@ -46,6 +46,8 @@ namespace {
 	const int kLabelSize = 12;
 	const int kDamageGap = 24;
 	const int kDamageWidth = kLabelLeft + kLabelLength * kLabelSize;
+	const int kDamageInkWidth = kDamageWidth * 2 + kDamageGap - 1; // The last column of the text is empty
+	const int kDamageX = kSliderX + kSliderLength / 2 - kDamageInkWidth / 2;
 	const DWORD kCheckChanged = 0xC8;
 	struct CheckRow {
 		DWORD nID;
@@ -53,8 +55,8 @@ namespace {
 		BYTE label[kLabelLength]; // Index in kLabelGlyphs
 	};
 	const CheckRow kChecks[DamageNumber::kOwnerCount] = {
-		{ 0x3F6, 0x40, { 0, 2, 3, 4 } },
-		{ 0x3F7, 0x40 + kDamageWidth + kDamageGap, { 1, 2, 3, 4 } },
+		{ 0x3F6, kDamageX, { 0, 2, 3, 4 } },
+		{ 0x3F7, kDamageX + kDamageWidth + kDamageGap, { 1, 2, 3, 4 } },
 	};
 	// The pixels of U+500B, U+4ED6, U+4EBA, U+50B7 and U+5BB3, in the same font as the digits below
 	const WORD kLabelGlyphs[][kLabelSize] = {
