@@ -9,6 +9,7 @@
 #include "Logo.h"
 #include "MeleeSwing.h"
 #include "Network.h"
+#include "QuickSlot.h"
 #include "ResMan.h"
 #include "Resolution.h"
 #include "ScreenShake.h"
@@ -107,6 +108,9 @@ namespace {
 					DEBUG(L"Unable to add the resolution option");
 				}
 				else {
+					if (!QuickSlot::Hook()) {
+						DEBUG(L"Unable to dock the quick slots");
+					}
 					if (Config::IsChangeSkillEffect && !SysOpt::HookSkillEffect()) {
 						DEBUG(L"Unable to add the skill effect options");
 					}

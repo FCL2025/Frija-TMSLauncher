@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "Gr2D.h"
+#include "QuickSlot.h"
 #include "Resolution.h"
 
 #include "Resources/ResolutionTable.h"
@@ -321,6 +322,7 @@ namespace {
 	void* __fastcall CUIStatusBar__ctor_Hook(void* ecx, void* edx) {
 		void* pStatusBar = _CUIStatusBar__ctor(ecx);
 		AttachStatusBar(pStatusBar);
+		QuickSlot::AdjustPosition(pStatusBar);
 		return pStatusBar;
 	}
 
@@ -593,6 +595,7 @@ namespace {
 		Field<int>(gWndMan, kWndHeightOffset) = size.height;
 		ResetOrgWindow();
 		ResetBarOrigin();
+		QuickSlot::AdjustPosition(gStatusBar);
 		RefreshWindows();
 		AdjustBuffs();
 		if (gInputSystem != nullptr) {
