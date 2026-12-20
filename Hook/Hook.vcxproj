@@ -188,10 +188,16 @@
   </ItemGroup>
   <ItemGroup>
     <CopyFileToFolders Include="Hook.ini">
-      <DestinationFolders>$(OutDir)</DestinationFolders>
+      <DestinationFolders Condition="'$(Configuration)'=='Release'">$(OutDir)</DestinationFolders>
+      <!-- Only so that Visual Studio builds after a change of the file. The Debug build doesn't read a copy -->
+      <DestinationFolders Condition="'$(Configuration)'=='Debug'">$(IntDir)</DestinationFolders>
     </CopyFileToFolders>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
+  <!-- Adds new settings to Hook.ini in the client directory and keeps the values there. A failure is only a warning -->
+  <Target Name="UpdateClientIni" AfterTargets="Build">
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(ProjectDir)UpdateIni.ps1&quot;" ContinueOnError="true" />
+  </Target>
 </Project>

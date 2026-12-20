@@ -14,7 +14,7 @@ namespace Config {
 	extern bool IsNoActionLock;
 	// Give all points to the primary stat of the job in the automatic distribution, TMS113 only
 	extern bool IsPrimaryStatOnly;
-	bool Load(HMODULE hModule);
+	bool Load();
 
 	// Socket
 	const bool IsSendConnectKey = false;

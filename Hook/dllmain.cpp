@@ -11,7 +11,7 @@ BOOL APIENTRY DllMain(HMODULE hModule,
 	switch (ul_reason_for_call) {
 	case DLL_PROCESS_ATTACH:
 		DisableThreadLibraryCalls(hModule);
-		Config::Load(hModule); // Must be ready before any hook is called
+		Config::Load(); // Must be ready before any hook is called
 		// Not in another thread: the client's main thread would continue without waiting for it,
 		// and all patches are lost if GetStartupInfoA is called before it is hooked
 		Hook::Install();

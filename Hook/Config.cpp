@@ -6,9 +6,10 @@ namespace {
 	const wchar_t* kIniName = L"Hook.ini";
 	const DWORD kMaxIniSize = 64 * 1024;
 
-	std::wstring GetIniPath(HMODULE hModule) {
+	// In the client directory, for every build
+	std::wstring GetIniPath() {
 		wchar_t path[MAX_PATH];
-		DWORD length = GetModuleFileNameW(hModule, path, MAX_PATH);
+		DWORD length = GetModuleFileNameW(nullptr, path, MAX_PATH);
 		if (length == 0 || length == MAX_PATH) {
 			return L"";
 		}
@@ -90,16 +91,12 @@ namespace Config {
 	bool IsNoActionLock = false;
 	bool IsPrimaryStatOnly = false;
 
-	bool Load(HMODULE hModule) {
-		// The client directory first: the Debug build loads Hook.dll from another one, with its own copy of the file
+	bool Load() {
 		std::string content;
-		std::wstring path = GetIniPath(nullptr);
+		const std::wstring path = GetIniPath();
 		if (!ReadIni(path, content)) {
-			path = GetIniPath(hModule);
-			if (!ReadIni(path, content)) {
-				DEBUG(L"Unable to read Hook.ini, use default config");
-				return false;
-			}
+			DEBUG(L"Unable to read " + path + L", use default config");
+			return false;
 		}
 		DEBUG(L"Use " + path);
 		if (content.compare(0, 3, "\xEF\xBB\xBF") == 0) {
