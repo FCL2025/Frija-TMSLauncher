@@ -6,6 +6,7 @@
 #include "DamageCap.h"
 #include "DamageSkin.h"
 #include "DoubleJump.h"
+#include "HighAddress.h"
 #include "Hook.h"
 #include "LoginUI.h"
 #include "Logo.h"
@@ -159,6 +160,10 @@ namespace {
 			// Exit game
 			if (!AntiCheat::RemoveTerminationError(gMapleR)) {
 				DEBUG(L"Unable to remove termination error");
+			}
+			// After all patches: the client allocates almost everything later
+			if (IS_DEBUG_MODE && Config::IsHighAddressTest && !HighAddress::OccupyLow()) {
+				DEBUG(L"Unable to test high addresses");
 			}
 		}
 		_GetStartupInfoA(lpStartupInfo);

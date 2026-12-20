@@ -54,4 +54,7 @@ namespace Config {
 	// StatWindow
 	// Write the attack in the stat window with Chinese units, TMS113 only
 	const bool IsChineseAttackRange = true;
+	// HighAddress
+	// Let the client use addresses above 2GB from the start, to find code that can't handle them. Debug build only
+	const bool IsHighAddressTest = true;
 } 
