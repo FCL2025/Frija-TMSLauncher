@@ -164,7 +164,6 @@ namespace {
 	static auto CWnd__CreateWnd = reinterpret_cast<void(__thiscall*)(void* ecx, int x, int y, int w, int h, int z, int bScreenCoord, void* pData, int bSetFocus)>(0x009FA403);
 	static auto IWzCanvas__get_width = reinterpret_cast<int(__thiscall*)(void* ecx)>(0x0040A090);
 	static auto IWzCanvas__get_height = reinterpret_cast<int(__thiscall*)(void* ecx)>(0x0040A0B7);
-	static auto IWzCanvasPtr__Assign = reinterpret_cast<HRESULT(__thiscall*)(void* ecx, IUnknown** ppUnknown)>(0x0041F4E4);
 
 	// Loaded on first use and kept for the whole session, so opening the window again never reads the
 	// wz files. Never released, because the client's COM DLLs are unloaded before this one at exit
@@ -186,17 +185,7 @@ namespace {
 			return pBackground;
 		}
 		bBackgroundLoaded = true;
-		// The client throws when the path is missing, for example without UI2.wz
-		try {
-			_variant_t tagVar = ResMan::GetObjectA(kBackgroundPath);
-			IUnknown* pUnknown = ResMan::GetUnknown(&tagVar);
-			if (pUnknown != nullptr) {
-				IWzCanvasPtr__Assign(&pBackground, &pUnknown);
-			}
-		}
-		catch (...) {
-			pBackground = nullptr;
-		}
+		pBackground = ResMan::GetCanvas(kBackgroundPath).Detach();
 		if (pBackground == nullptr) {
 			DEBUG(L"Unable to load UIWindowNew.img/SysOpt/backgrnd, keep the original system option window");
 		}

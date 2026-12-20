@@ -1,7 +1,9 @@
 #pragma once
 
-// The attack in the detail window of the stat window, TMS113 only
+// The detail window of the stat window, TMS113 only
 namespace StatWindow {
-	// Write it with Chinese units, such as 1(wan)3250 ~ 4(wan)4565
-	bool HookAttackRange();
+	// Use the wide background of UI2.wz. Without it the window keeps its original look
+	bool WidenDetail();
+	// Write attack and magic attack with Chinese units, such as 1(wan)3250 ~ 4(wan)4565
+	bool HookAttack();
 }

@@ -58,8 +58,10 @@ namespace Config {
 	// Add ability and skill points as fast as the player clicks, TMS113 only
 	const bool IsFastPointAllocation = true;
 	// StatWindow
-	// Write the attack in the stat window with Chinese units, TMS113 only
+	// Write attack and magic attack in the stat window with Chinese units, TMS113 only
 	const bool IsChineseAttackRange = true;
+	// Use a wider background for the detail window of the stat window, TMS113 only. Needs UI2.wz
+	const bool IsWideStatDetail = true;
 	// HighAddress
 	// Let the client use addresses above 2GB from the start, to find code that can't handle them. Debug build only
 	const bool IsHighAddressTest = false;

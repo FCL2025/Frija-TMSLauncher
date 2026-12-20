@@ -172,8 +172,11 @@ namespace {
 				DEBUG(L"Unable to change the automatic point allocation");
 			}
 			// Open the stat window
-			if (Config::IsChineseAttackRange && !StatWindow::HookAttackRange()) {
-				DEBUG(L"Unable to change the attack range");
+			if (Config::IsWideStatDetail && !StatWindow::WidenDetail()) {
+				DEBUG(L"Unable to widen the detail window");
+			}
+			if (Config::IsChineseAttackRange && !StatWindow::HookAttack()) {
+				DEBUG(L"Unable to change the attack in the detail window");
 			}
 			// Enter cash shop
 			if (!CashShop::HookSaleInfo(gMapleR)) {

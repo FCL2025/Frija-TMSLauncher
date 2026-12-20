@@ -80,7 +80,7 @@ ServerAddr=127.0.0.1
 
 ### 登入器就有的功能
 
-- **畫面**：1280 寬以上時快捷鍵欄移到狀態列右側、攻擊力用萬與億顯示、修正鏡頭偶爾亂跳
+- **畫面**：1280 寬以上時快捷鍵欄移到狀態列右側、攻擊力與魔法攻擊力用萬與億顯示、修正鏡頭偶爾亂跳
 - **操作**：二段跳、近戰不揮空等 `Hook.ini` 的開關，加能力值與技能點數不用再等半秒
 - **啟動**：跳過廣告與開頭動畫、移除登入畫面用不到的按鈕、可以同時開多個遊戲
 - **4GB 記憶體**：自動修改 `MapleStory.exe` 的檔頭，原檔備份成 `MapleStory.exe.2gb.bak`，需要 64 位元 Windows
@@ -113,11 +113,12 @@ GM 的設定方式請看 [Frija-v113 的說明](https://github.com/FCL2025/Frija
 
 ## 選用的 WZ 檔
 
-下面兩個檔案**沒有附在下載的壓縮檔內**，需要自行準備並放進客戶端資料夾。沒有它們也能正常遊玩，只是少了對應的功能。
+下面的檔案**沒有附在下載的壓縮檔內**，需要自行準備並放進客戶端資料夾。沒有它們也能正常遊玩，只是少了對應的功能。
 
 | 檔案 | 用途 | 需要的內容 |
 |---|---|---|
 | `UI2.wz` | 系統選項的新欄位 | 背景圖 `UIWindowNew.img/SysOpt/backgrnd` |
+| `UI2.wz` | 加寬能力值的詳細視窗，沒有時使用原本的大小 | 背景圖 `UIWindowNew.img/Stat/backgrnd2` |
 | `Effect2.wz` | 傷害字型 | 新版結構的 `DamageSkin.img/<編號>/effect/`，內含 `NoRed0`、`NoRed1`、`NoCri0`、`NoCri1`、`NoCustom` |
 
 WZ 檔的版本必須和客戶端相同，可以用 [HaRepacker](https://github.com/lastbattle/Harepacker-resurrected) 轉換。

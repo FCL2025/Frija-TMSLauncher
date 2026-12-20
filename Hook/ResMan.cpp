@@ -92,6 +92,17 @@ namespace ResMan {
 		return IWzPropertyPtr(pUnknown);
 	}
 
+	IWzCanvasPtr GetCanvas(std::wstring wsPath) {
+		// The client throws when the path is missing
+		try {
+			_variant_t tagVar = GetObjectA(wsPath);
+			return IWzCanvasPtr(GetUnknown(&tagVar));
+		}
+		catch (...) {
+			return nullptr;
+		}
+	}
+
 	std::set<std::wstring> GetWzImageEnum(IWzPropertyPtr pProperty) {
 		std::set<std::wstring> result;
 		IUnknownPtr pUnkEnum;
