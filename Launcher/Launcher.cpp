@@ -1,4 +1,5 @@
 #include "Injector.h"
+#include "LargeAddress.h"
 #include <shlwapi.h>
 #pragma comment(lib, "Shlwapi.lib")
 
@@ -54,6 +55,8 @@ int main() {
 		MessageBox(NULL, msg.c_str(), L"Launcher", MB_OK | MB_ICONERROR);
 		return 1;
 	}
+	// The client also runs with 2GB, so a failure doesn't stop the start
+	LargeAddress::Enable(wTargetPath);
 	Injector injector(wTargetPath, wDllPath);
 	if (!injector.Run()) {
 		// 2: file not found, 5: access denied, 225: blocked by the antivirus
