@@ -32,7 +32,8 @@ namespace Config {
 	// Max damage on a server that doesn't announce its own, TMS113 only. Up to 2147483647, 0 keeps the original value
 	const double MaxDamage = 0;
 	// AttackLimit
-	// Count a total attack or defense of more than 1999, weapon or magic, of the player and of monsters, and hits of monsters above 199,999, TMS113 only
+	// Count a total attack or defense of more than 1999, weapon or magic, of the player and of monsters, accuracy and avoidability
+	// of the player above 999, and hits of monsters above 199,999, TMS113 only
 	const bool IsNoAttackLimit = true;
 	// MaxHp
 	// HP and MP up to 999,999 instead of 30,000 on a server that sends it, TMS113 only
@@ -58,8 +59,8 @@ namespace Config {
 	// Add ability and skill points as fast as the player clicks, TMS113 only
 	const bool IsFastPointAllocation = true;
 	// StatWindow
-	// Write attack and magic attack in the stat window with Chinese units, TMS113 only
-	const bool IsChineseAttackRange = true;
+	// Write the numbers in the detail window of the stat window with Chinese units, TMS113 only
+	const bool IsChineseStatDetail = true;
 	// Use a wider background for the detail window of the stat window, TMS113 only. Needs UI2.wz
 	const bool IsWideStatDetail = true;
 	// HighAddress

@@ -175,8 +175,8 @@ namespace {
 			if (Config::IsWideStatDetail && !StatWindow::WidenDetail()) {
 				DEBUG(L"Unable to widen the detail window");
 			}
-			if (Config::IsChineseAttackRange && !StatWindow::HookAttack()) {
-				DEBUG(L"Unable to change the attack in the detail window");
+			if (Config::IsChineseStatDetail && !StatWindow::HookNumbers()) {
+				DEBUG(L"Unable to change the numbers in the detail window");
 			}
 			// Enter cash shop
 			if (!CashShop::HookSaleInfo(gMapleR)) {

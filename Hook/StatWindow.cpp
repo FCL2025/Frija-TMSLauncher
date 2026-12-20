@@ -32,16 +32,23 @@ namespace {
 	const DWORD kHideButtonCode = 0x008D24CF; // push left, push id
 	const BYTE kHideButton[] = { 0x68, kHideButtonLeft, 0x00, 0x00, 0x00, 0x68, 0xE8, 0x03, 0x00, 0x00 };
 
-	// In CUIStatDetail::Draw, the code before each call
-	// push ebx (max), push [ebp - 34h] (min), mov byte ptr [ebp - 4], 8, push eax, lea eax, [ebp - 14h], push eax
+	// In CUIStatDetail::Draw, the attack: push ebx (max), push [ebp - 34h] (min), mov byte ptr [ebp - 4], 8, push eax, lea eax, [ebp - 14h], push eax
 	const DWORD kRangeCode = 0x008D30FC;
 	const BYTE kRange[] = { 0x53, 0xFF, 0x75, 0xCC, 0xC6, 0x45, 0xFC, 0x08, 0x50, 0x8D, 0x45, 0xEC, 0x50 };
-	// push -1, push eax (number), lea ecx, [ebp - 14h]
-	const DWORD kMagicCode = 0x008D345A;
-	const BYTE kMagic[] = { 0x6A, 0xFF, 0x50, 0x8D, 0x4D, 0xEC };
-	// push ebx (bonus), push [ebp - 50h] (base), add ecx, ebx, push ecx (total), push eax, lea eax, [ebp - 14h], push eax, mov byte ptr [ebp - 4], 10h
-	const DWORD kMagicBonusCode = 0x008D35DB;
-	const BYTE kMagicBonus[] = { 0x53, 0xFF, 0x75, 0xB0, 0x03, 0xCB, 0x51, 0x50, 0x8D, 0x45, 0xEC, 0x50, 0xC6, 0x45, 0xFC, 0x10 };
+	// The other rows write a number without a bonus in one place and with a bonus in another. Speed and jump are percentages
+	const struct {
+		DWORD dwNumberCall;
+		DWORD dwBonusCall;
+	} kRows[] = {
+		{ 0x008D323C, 0x008D32C4 }, // Weapon defense
+		{ 0x008D3460, 0x008D35EB }, // Magic attack
+		{ 0x008D3596, 0x008D36A9 }, // Magic defense
+		{ 0x008D3819, 0x008D388E }, // Accuracy
+		{ 0x008D39CC, 0x008D3A41 }, // Avoidability
+		{ 0x008D3B89, 0x008D3C17 }, // Craft
+	};
+	const BYTE kBeforeNumber[] = { 0x6A, 0xFF, 0x50, 0x8D, 0x4D, 0xEC }; // push -1, push eax (number), lea ecx, [ebp - 14h]
+	const BYTE kAfterBonus[] = { 0x83, 0xC4, 0x14 }; // add esp, 14h: the string, the format, total, base and bonus
 
 	// TMS113 void __thiscall CWnd::CreateWnd(void *this, int l, int t, int w, int h, int z, int bScreenCoord, void *pData, int bSetFocus)
 	const DWORD kCreateWnd = 0x009FA403;
@@ -199,8 +206,8 @@ namespace {
 		return ZXString__Format(pString, "%s", sText);
 	}
 
-	// Magic attack without a bonus
-	void __fastcall AssignMagic_Hook(void* pString, void* edx, const char* sNumber, int nLength) {
+	// A number without a bonus
+	void __fastcall AssignNumber_Hook(void* pString, void* edx, const char* sNumber, int nLength) {
 		char sText[128];
 		const int nValue = atoi(sNumber);
 		if (nValue < kWan || !ToText({ ToExact(nValue) }, sText)) {
@@ -210,8 +217,8 @@ namespace {
 		ZXString__Assign(pString, sText, -1);
 	}
 
-	// Magic attack with a bonus, the original format is "%d (%d%+d)"
-	void* __cdecl FormatMagic_Hook(void* pString, const char* sFormat, int nTotal, int nBase, int nBonus) {
+	// A number with a bonus, the original format is "%d (%d%+d)"
+	void* __cdecl FormatBonus_Hook(void* pString, const char* sFormat, int nTotal, int nBase, int nBonus) {
 		char sText[128];
 		const wchar_t* sSign = nBonus < 0 ? L"-" : L"+";
 		if ((std::max)(nTotal, nBase) < kWan || !ToText({
@@ -237,15 +244,21 @@ namespace StatWindow {
 		return WriteCall(kSetBackgroundCall, SetBackgrnd_Hook) && WriteCall(kCreateWndCall, CreateWnd_Hook);
 	}
 
-	bool HookAttack() {
+	bool HookNumbers() {
 		const DWORD dwRangeCall = kRangeCode + sizeof(kRange);
-		const DWORD dwMagicCall = kMagicCode + sizeof(kMagic);
-		const DWORD dwMagicBonusCall = kMagicBonusCode + sizeof(kMagicBonus);
-		if (!IsCode(kRangeCode, kRange) || !IsCall(dwRangeCall, kFormat) || !IsCode(kMagicCode, kMagic) || !IsCall(dwMagicCall, kAssign) ||
-			!IsCode(kMagicBonusCode, kMagicBonus) || !IsCall(dwMagicBonusCall, kFormat)) {
-			DEBUG(L"Unable to match the attack in the detail window of the client");
+		bool bMatch = IsCode(kRangeCode, kRange) && IsCall(dwRangeCall, kFormat);
+		for (const auto& row : kRows) {
+			bMatch = bMatch && IsCode(row.dwNumberCall - sizeof(kBeforeNumber), kBeforeNumber) && IsCall(row.dwNumberCall, kAssign) &&
+				IsCall(row.dwBonusCall, kFormat) && IsCode(row.dwBonusCall + 5, kAfterBonus);
+		}
+		if (!bMatch) {
+			DEBUG(L"Unable to match the numbers in the detail window of the client");
 			return false;
 		}
-		return WriteCall(dwRangeCall, FormatRange_Hook) && WriteCall(dwMagicCall, AssignMagic_Hook) && WriteCall(dwMagicBonusCall, FormatMagic_Hook);
+		bool bWritten = WriteCall(dwRangeCall, FormatRange_Hook);
+		for (const auto& row : kRows) {
+			bWritten &= WriteCall(row.dwNumberCall, AssignNumber_Hook) && WriteCall(row.dwBonusCall, FormatBonus_Hook);
+		}
+		return bWritten;
 	}
 }
