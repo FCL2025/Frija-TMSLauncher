@@ -1,6 +1,9 @@
 #pragma once
 
-// Every click on a button of the stat or skill window adds a point, TMS113 only
+// The buttons of the stat and skill window that spend points, TMS113 only
 namespace PointAllocation {
+	// Every click adds a point
 	bool RemoveInterval();
+	// The automatic distribution gives all points to the primary stat of the job
+	bool HookPrimaryStat();
 }

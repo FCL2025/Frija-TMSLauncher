@@ -12,6 +12,8 @@ namespace Config {
 	extern bool IsNoMeleeSwing;
 	// Change equipment, channel and so on right after an attack or a hit, TMS113 only
 	extern bool IsNoActionLock;
+	// Give all points to the primary stat of the job in the automatic distribution, TMS113 only
+	extern bool IsPrimaryStatOnly;
 	bool Load(HMODULE hModule);
 
 	// Socket

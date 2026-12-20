@@ -20,6 +20,36 @@ namespace {
 	const BYTE kPushInterval[] = { 0x68, 0xF4, 0x01, 0x00, 0x00 };
 	const BYTE kCall = 0xE8;
 
+	struct AP_ENTRY {
+		int nStat; // 0x40 STR, 0x80 DEX, 0x100 INT, 0x200 LUK
+		int nPoint;
+	};
+
+	// Fills paEntry, a ZArray, with the points that the secondary stat and then the primary stat still need. 0 if the job has no advice.
+	// bKnuckle is only used for a pirate before the second job, who has one button for STR and one for DEX
+	// TMS113 int __cdecl (BasicStat *pStat, int bKnuckle, ZArray<AP_ENTRY> *paEntry)
+	const DWORD kGetAdvice = 0x0079609F;
+	static auto GetAdvice = reinterpret_cast<int(__cdecl*)(void* pStat, int bKnuckle, AP_ENTRY** paEntry)>(kGetAdvice);
+
+	// In the function of the buttons in CUIStat
+	const DWORD kAdviceCall = 0x008D7B40;
+	// add [ecx + edx * 8 - 4], eax: the last entry, the primary stat, gets every point that is left
+	const DWORD kAddRest = 0x008D7BA7;
+	const BYTE kAddRestCode[] = { 0x01, 0x44, 0xD1, 0xFC };
+
+	// The secondary stat needs nothing, so the client gives all points to the primary stat
+	int __cdecl GetAdvice_Hook(void* pStat, int bKnuckle, AP_ENTRY** paEntry) {
+		const int nResult = GetAdvice(pStat, bKnuckle, paEntry);
+		AP_ENTRY* aEntry = *paEntry;
+		if (nResult != 0 && aEntry != nullptr) {
+			const DWORD dwCount = ((const DWORD*)aEntry)[-1];
+			for (DWORD i = 0; i < dwCount; i++) {
+				aEntry[i].nPoint = 0;
+			}
+		}
+		return nResult;
+	}
+
 	// Nothing is changed unless every place is where it should be
 	bool CheckClient() {
 		if (memcmp((const void*)kCanSendExclRequest, kCanSendExclRequestCode, sizeof(kCanSendExclRequestCode)) != 0) {
@@ -59,5 +89,24 @@ namespace PointAllocation {
 			ok = ClearInterval(request.dwInterval) && ok;
 		}
 		return ok;
+	}
+
+	bool HookPrimaryStat() {
+		BYTE* pCall = (BYTE*)kAdviceCall;
+		DWORD* pOffset = (DWORD*)(kAdviceCall + 1);
+		const DWORD dwNext = kAdviceCall + 5;
+		if (*pCall != kCall || dwNext + *pOffset != kGetAdvice ||
+			memcmp((const void*)kAddRest, kAddRestCode, sizeof(kAddRestCode)) != 0) {
+			DEBUG(L"Unable to match the automatic point allocation of the client");
+			return false;
+		}
+		DWORD dwProtect;
+		if (!VirtualProtect(pOffset, sizeof(DWORD), PAGE_EXECUTE_READWRITE, &dwProtect)) {
+			return false;
+		}
+		*pOffset = (DWORD)GetAdvice_Hook - dwNext;
+		VirtualProtect(pOffset, sizeof(DWORD), dwProtect, &dwProtect);
+		FlushInstructionCache(GetCurrentProcess(), pCall, 5);
+		return true;
 	}
 }

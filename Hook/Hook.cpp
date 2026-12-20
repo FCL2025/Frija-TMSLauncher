@@ -152,6 +152,9 @@ namespace {
 			if (Config::IsFastPointAllocation && !PointAllocation::RemoveInterval()) {
 				DEBUG(L"Unable to remove the interval of point allocation");
 			}
+			if (Config::IsPrimaryStatOnly && !PointAllocation::HookPrimaryStat()) {
+				DEBUG(L"Unable to change the automatic point allocation");
+			}
 			// Open the stat window
 			if (Config::IsChineseAttackRange && !StatWindow::HookAttackRange()) {
 				DEBUG(L"Unable to change the attack range");
