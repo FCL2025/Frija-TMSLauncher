@@ -121,6 +121,7 @@
     <ClInclude Include="DamageSkin.h" />
     <ClInclude Include="LoginUI.h" />
     <ClInclude Include="Logo.h" />
+    <ClInclude Include="ScreenShake.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="ResMan.h" />
     <ClInclude Include="Gr2D.h" />
@@ -143,6 +144,7 @@
     <ClCompile Include="Hook.cpp" />
     <ClCompile Include="LoginUI.cpp" />
     <ClCompile Include="Logo.cpp" />
+    <ClCompile Include="ScreenShake.cpp" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Create</PrecompiledHeader>

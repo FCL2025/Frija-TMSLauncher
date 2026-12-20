@@ -9,6 +9,7 @@
 #include "Network.h"
 #include "ResMan.h"
 #include "Resolution.h"
+#include "ScreenShake.h"
 #include "SysOpt.h"
 #include "Wnd.h"
 
@@ -89,6 +90,10 @@ namespace {
 			// Opening logo is played
 			if (Config::IsSkipLogo && !Logo::Skip(gMapleR)) {
 				DEBUG(L"Unable to skip logo");
+			}
+			// Animation displayer is created
+			if (!ScreenShake::FixInit(gMapleR)) {
+				DEBUG(L"Unable to fix the screen shake");
 			}
 			// Login UI is loaded
 			if (Config::IsRemoveLoginButtons && !LoginUI::RemoveButtons(gMapleR)) {

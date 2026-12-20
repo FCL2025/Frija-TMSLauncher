@@ -79,6 +79,12 @@ const std::array<std::wstring, 5> AOB_Scan_CUITitle__OnCreate_Buttons = {
 };
 #pragma endregion
 
+#pragma region ScreenShake
+const std::wstring AOB_Scan_CAnimationDisplayer__ctor = L"B8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 EC 54 53 56 8B F1 8D 4E 04 8B C1 F7 D8 8D 51 FC 1B C0 23 C2 C7 06"; // TMS113
+// 190 and 198 are the offsets of the shake force and start time, ScreenShake.cpp uses the same ones
+const std::wstring AOB_Scan_CAnimationDisplayer__Update = L"DD 83 90 01 00 00 DC 1D ?? ?? ?? ?? 8B F8 89 7D EC DF E0 9E 0F 86 ?? ?? ?? ?? 8B C7 2B 83 98 01 00 00"; // TMS113
+#pragma endregion
+
 #pragma region CashShop
 // 342C is the offset of the commodity list in CWvsContext, CashShop.cpp uses the same one
 const std::wstring AOB_Scan_CWvsContext__SetSaleInfo = L"B8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 81 EC 5C 04 00 00 53 8B D9 56 8D 8B 30 34 00 00 57 89 5D DC 89 4D D0 E8 ?? ?? ?? ?? 83 65 F0 00 8B 83 2C 34 00 00"; // TMS113
