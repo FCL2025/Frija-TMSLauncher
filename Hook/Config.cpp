@@ -86,6 +86,7 @@ namespace Config {
 	unsigned short LoginServerPort = 8484;
 	std::string WindowTitle = "Frija-v113";
 	bool IsDoubleJump = true;
+	bool IsNoMeleeSwing = false;
 
 	bool Load(HMODULE hModule) {
 		std::string content;
@@ -128,6 +129,11 @@ namespace Config {
 			else if (_stricmp(key.c_str(), "DoubleJump") == 0) {
 				if (!ParseBool(value, IsDoubleJump)) {
 					DEBUG(L"Invalid DoubleJump in Hook.ini");
+				}
+			}
+			else if (_stricmp(key.c_str(), "NoMeleeSwing") == 0) {
+				if (!ParseBool(value, IsNoMeleeSwing)) {
+					DEBUG(L"Invalid NoMeleeSwing in Hook.ini");
 				}
 			}
 		}

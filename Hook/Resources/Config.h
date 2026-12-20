@@ -8,6 +8,8 @@ namespace Config {
 	extern std::string WindowTitle;
 	// Use flash jump by pressing the jump key again in the air, TMS113 only
 	extern bool IsDoubleJump;
+	// Shoot at a monster next to the player instead of swinging the weapon, TMS113 only
+	extern bool IsNoMeleeSwing;
 	bool Load(HMODULE hModule);
 
 	// Socket

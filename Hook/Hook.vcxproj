@@ -128,6 +128,7 @@
     <ClInclude Include="Resolution.h" />
     <ClInclude Include="DamageNumber.h" />
     <ClInclude Include="DoubleJump.h" />
+    <ClInclude Include="MeleeSwing.h" />
     <ClInclude Include="SkillEffect.h" />
     <ClInclude Include="SysOpt.h" />
     <ClInclude Include="resource.h" />
@@ -157,6 +158,7 @@
     <ClCompile Include="Resolution.cpp" />
     <ClCompile Include="DamageNumber.cpp" />
     <ClCompile Include="DoubleJump.cpp" />
+    <ClCompile Include="MeleeSwing.cpp" />
     <ClCompile Include="SkillEffect.cpp" />
     <ClCompile Include="SysOpt.cpp" />
     <ClCompile Include="Wnd.cpp" />

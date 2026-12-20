@@ -7,6 +7,7 @@
 #include "Hook.h"
 #include "LoginUI.h"
 #include "Logo.h"
+#include "MeleeSwing.h"
 #include "Network.h"
 #include "ResMan.h"
 #include "Resolution.h"
@@ -124,6 +125,10 @@ namespace {
 			// Jump
 			if (Config::IsDoubleJump && !DoubleJump::Hook()) {
 				DEBUG(L"Unable to hook the jump key");
+			}
+			// Attack
+			if (Config::IsNoMeleeSwing && !MeleeSwing::Remove()) {
+				DEBUG(L"Unable to remove the melee swing");
 			}
 			// Enter cash shop
 			if (!CashShop::HookSaleInfo(gMapleR)) {

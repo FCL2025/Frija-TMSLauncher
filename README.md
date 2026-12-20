@@ -54,7 +54,7 @@ Please tell me if you find any errors during login to these versions
 ### Debug
 1. Set `GAME_DIR` in `Launcher.cpp` to MapleStory directory
 2. Set `Launcher` as the startup project
-3. Set options in `Config.h`, and server address, port, window title and double jump in `Hook.ini`
+3. Set options in `Config.h`, and server address, port, window title, double jump and melee swing in `Hook.ini`
 4. Select `Debug x86` and press F5 (run Visual Studio as administrator). It builds both projects and starts the client in `GAME_DIR` with the new `Hook.dll`
 5. The `Hook.ini` in the `Debug` folder is used, not the one in MapleStory directory
 6. Debug log is enabled automatically. Recommend using [DebugView](https://learn.microsoft.com/en-us/sysinternals/downloads/debugview) to see debug log
@@ -62,7 +62,7 @@ Please tell me if you find any errors during login to these versions
 ### Release
 1. Build solution with `Release x86` mode
 2. Put `Launcher.exe`, `Hook.dll` and `Hook.ini` into MapleStory directory. The computer needs the [Visual C++ Redistributable x86](https://aka.ms/vs/17/release/vc_redist.x86.exe)
-3. Set server address, port, window title and double jump (`DoubleJump=true` or `false`) in `Hook.ini`, no need to rebuild
+3. Set server address, port, window title, double jump (`DoubleJump`) and shooting at close range instead of swinging (`NoMeleeSwing`) in `Hook.ini` (`true` or `false`), no need to rebuild
 4. Run `Launcher.exe` to connect login server
 
 ## Credits
