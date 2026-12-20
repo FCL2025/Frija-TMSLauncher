@@ -125,6 +125,29 @@ namespace {
 			{ 0x91, 0x0F, 0xBF, 0x45, 0xF0, 0x2B, 0x45, 0x08, 0x33, 0xFF, 0x6A, 0x64, 0x5A, 0xF7, 0xEA, 0xF7, 0xF9 } },
 	};
 
+	// The client limits the chance to avoid a weapon attack of a monster to 80%, thieves 95%, but not the one for a magic
+	// attack. High avoidability would avoid all of them
+	const DWORD kMagicAvoidCall = 0x00795862;
+	const DWORD kMagicAvoid = 0x00794B95;
+	const DWORD kRandomRange = 10000000; // The client uses the random number modulo this
+	const DWORD kMinRandom = kRandomRange / 100 * 20;
+	const DWORD kMinRandomThief = kRandomRange / 100 * 5;
+
+	// TMS113 int __cdecl SecureRead(const void *pValue, DWORD dwChecksum)
+	auto SecureRead = (int(__cdecl*)(const void*, DWORD))0x00416E9C;
+
+	// TMS113 int __thiscall CalcDamage::IsMagicAvoided(void *this, void *pMobStat, void *pCharacter, void *pBasicStat, void *pSecondaryStat, DWORD dwRandom)
+	auto CalcDamage__IsMagicAvoided = (int(__thiscall*)(void*, void*, void*, BYTE*, void*, DWORD))kMagicAvoid;
+	int __fastcall CalcDamage__IsMagicAvoided_Hook(void* pThis, void* edx, void* pMobStat, void* pCharacter, BYTE* pBasicStat, void* pSecondaryStat, DWORD dwRandom) {
+		if (!CalcDamage__IsMagicAvoided(pThis, pMobStat, pCharacter, pBasicStat, pSecondaryStat, dwRandom)) {
+			return 0;
+		}
+		// The attack is avoided from a certain random number on, so a lowest one limits the chance and changes nothing below the limit
+		const int nJob = SecureRead(pBasicStat + 0x18, *(const DWORD*)(pBasicStat + 0x20));
+		const bool bThief = nJob % 1000 / 100 == 4; // The same check as for weapon attacks
+		return dwRandom % kRandomRange >= (bThief ? kMinRandomThief : kMinRandom);
+	}
+
 	int __stdcall ToLimitedInt(double dValue) {
 		return dValue >= INT_MAX ? INT_MAX : (int)dValue;
 	}
@@ -174,8 +197,8 @@ namespace {
 		return WriteMemory(dwCall + 1, &dwOffset, sizeof(dwOffset));
 	}
 
-	bool IsCallToFtol(DWORD dwCall) {
-		return *(const BYTE*)dwCall == 0xE8 && dwCall + 5 + *(const DWORD*)(dwCall + 1) == kFtol;
+	bool IsCall(DWORD dwCall, DWORD dwTarget) {
+		return *(const BYTE*)dwCall == 0xE8 && dwCall + 5 + *(const DWORD*)(dwCall + 1) == dwTarget;
 	}
 
 	// Nothing is changed unless every place is where it should be
@@ -196,11 +219,11 @@ namespace {
 			}
 		}
 		for (DWORD dwCall : kRangeCalls) {
-			if (!IsCallToFtol(dwCall)) {
+			if (!IsCall(dwCall, kFtol)) {
 				return false;
 			}
 		}
-		return IsCallToFtol(kCriticalCall) && memcmp((const void*)kCriticalMultiply, kMultiplyInt, sizeof(kMultiplyInt)) == 0;
+		return IsCall(kMagicAvoidCall, kMagicAvoid) && IsCall(kCriticalCall, kFtol) && memcmp((const void*)kCriticalMultiply, kMultiplyInt, sizeof(kMultiplyInt)) == 0;
 	}
 }
 
@@ -227,6 +250,9 @@ namespace AttackLimit {
 			if (!WriteMemory(multiplication.dwAddress, multiplication.patch, multiplication.size)) {
 				return false;
 			}
+		}
+		if (!WriteCall(kMagicAvoidCall, CalcDamage__IsMagicAvoided_Hook)) {
+			return false;
 		}
 		bool bWritten = true;
 		const DWORD dwMonsterCap = (DWORD)&dMonsterCap;

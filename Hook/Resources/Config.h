@@ -33,7 +33,7 @@ namespace Config {
 	const double MaxDamage = 0;
 	// AttackLimit
 	// Count a total attack or defense of more than 1999, weapon or magic, of the player and of monsters, accuracy and avoidability
-	// of the player above 999, and hits of monsters above 199,999, TMS113 only
+	// of the player above 999, and hits of monsters above 199,999, TMS113 only. Limits the chance to avoid a magic attack to 80%, thieves 95%
 	const bool IsNoAttackLimit = true;
 	// MaxHp
 	// HP and MP up to 999,999 instead of 30,000 on a server that sends it, TMS113 only
