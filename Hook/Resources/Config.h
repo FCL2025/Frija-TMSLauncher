@@ -10,6 +10,8 @@ namespace Config {
 	extern bool IsDoubleJump;
 	// Shoot at a monster next to the player instead of swinging the weapon, TMS113 only
 	extern bool IsNoMeleeSwing;
+	// Change equipment, channel and so on right after an attack or a hit, TMS113 only
+	extern bool IsNoActionLock;
 	bool Load(HMODULE hModule);
 
 	// Socket

@@ -87,6 +87,7 @@ namespace Config {
 	std::string WindowTitle = "Frija-v113";
 	bool IsDoubleJump = true;
 	bool IsNoMeleeSwing = false;
+	bool IsNoActionLock = false;
 
 	bool Load(HMODULE hModule) {
 		// The client directory first: the Debug build loads Hook.dll from another one, with its own copy of the file
@@ -140,6 +141,11 @@ namespace Config {
 			else if (_stricmp(key.c_str(), "NoMeleeSwing") == 0) {
 				if (!ParseBool(value, IsNoMeleeSwing)) {
 					DEBUG(L"Invalid NoMeleeSwing in Hook.ini");
+				}
+			}
+			else if (_stricmp(key.c_str(), "NoActionLock") == 0) {
+				if (!ParseBool(value, IsNoActionLock)) {
+					DEBUG(L"Invalid NoActionLock in Hook.ini");
 				}
 			}
 		}

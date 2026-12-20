@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "ActionLock.h"
 #include "AntiCheat.h"
 #include "CashShop.h"
 #include "DamageCap.h"
@@ -133,6 +134,9 @@ namespace {
 			// Attack
 			if (Config::IsNoMeleeSwing && !MeleeSwing::Remove()) {
 				DEBUG(L"Unable to remove the melee swing");
+			}
+			if (Config::IsNoActionLock && !ActionLock::Remove()) {
+				DEBUG(L"Unable to remove the action lock");
 			}
 			// Enter cash shop
 			if (!CashShop::HookSaleInfo(gMapleR)) {
