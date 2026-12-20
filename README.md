@@ -14,6 +14,7 @@ TW MapleStory v113-v194 Launcher
 - Opacity of skill effects in the system option window: One slider for your own skills and one for other players, 0% (invisible) to 100% in steps of 5%, takes effect at once. Needs the resolution option and its background. Set `IsChangeSkillEffect` in `Config.h`, TMS113 only
 - Show or hide damage numbers in the system option window: One check box for your own damage and one for other players, takes effect at once. Healing is always shown. Needs the resolution option and its background. Set `IsChangeDamageNumber` in `Config.h`, TMS113 only
 - Add ability and skill points as fast as you click: Removes the half second between two points of the client. Set `IsFastPointAllocation` in `Config.h`, TMS113 only
+- Attack with Chinese units in the detail window of the stat window: Such as 1萬3250 ~ 4萬4565 from 10,000 on. Set `IsChineseAttackRange` in `Config.h`, TMS113 only
 - Remove locale check: Still displays unknown text
 - Redirect: Modify connection ip and port or resolve remote domain
 - Send connection key to server(optional)：Avoid using cmd bat to connect login server

@@ -48,4 +48,7 @@ namespace Config {
 	// PointAllocation
 	// Add ability and skill points as fast as the player clicks, TMS113 only
 	const bool IsFastPointAllocation = true;
+	// StatWindow
+	// Write the attack in the stat window with Chinese units, TMS113 only
+	const bool IsChineseAttackRange = true;
 } 

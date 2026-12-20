@@ -15,6 +15,7 @@
 #include "ResMan.h"
 #include "Resolution.h"
 #include "ScreenShake.h"
+#include "StatWindow.h"
 #include "SysOpt.h"
 #include "Wnd.h"
 
@@ -142,6 +143,10 @@ namespace {
 			// Add ability or skill points
 			if (Config::IsFastPointAllocation && !PointAllocation::RemoveInterval()) {
 				DEBUG(L"Unable to remove the interval of point allocation");
+			}
+			// Open the stat window
+			if (Config::IsChineseAttackRange && !StatWindow::HookAttackRange()) {
+				DEBUG(L"Unable to change the attack range");
 			}
 			// Enter cash shop
 			if (!CashShop::HookSaleInfo(gMapleR)) {
