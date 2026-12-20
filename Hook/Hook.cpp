@@ -59,6 +59,10 @@ namespace {
 			if (!ErrorLog::Hook()) {
 				DEBUG(L"Unable to record why the client closes");
 			}
+			// Before the client converts its first text
+			if (!HighAddress::FixConversions()) {
+				DEBUG(L"Unable to fix conversions above 2GB");
+			}
 			// Click MapleStory.exe
 			if (!Network::InitWSAData()) {
 				DEBUG(L"Unable to init WSAData");

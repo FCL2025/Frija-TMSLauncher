@@ -20,9 +20,32 @@ namespace {
 		}
 		return total;
 	}
+
+	// The client and its DLLs don't know the size of the buffer and pass 0x3FFFFFFF. Windows refuses the conversion if
+	// the end of such a buffer is above 4GB. The client doesn't check that: the buffer keeps its old text, cut to the
+	// new length, and a wrong or missing resource is read
+	int LimitSize(const void* pBuffer, int nSize, size_t uCharSize) {
+		const ULONG_PTR uMax = (MAXDWORD - (ULONG_PTR)pBuffer) / uCharSize;
+		return nSize > 0 && (ULONG_PTR)nSize > uMax ? (int)uMax : nSize;
+	}
+
+	static auto _MultiByteToWideChar = decltype(&MultiByteToWideChar)(GetProcAddress(GetModuleHandleW(L"KERNEL32"), "MultiByteToWideChar"));
+	int WINAPI MultiByteToWideChar_Hook(UINT CodePage, DWORD dwFlags, LPCCH lpMultiByteStr, int cbMultiByte, LPWSTR lpWideCharStr, int cchWideChar) {
+		return _MultiByteToWideChar(CodePage, dwFlags, lpMultiByteStr, cbMultiByte, lpWideCharStr, LimitSize(lpWideCharStr, cchWideChar, sizeof(WCHAR)));
+	}
+
+	static auto _WideCharToMultiByte = decltype(&WideCharToMultiByte)(GetProcAddress(GetModuleHandleW(L"KERNEL32"), "WideCharToMultiByte"));
+	int WINAPI WideCharToMultiByte_Hook(UINT CodePage, DWORD dwFlags, LPCWCH lpWideCharStr, int cchWideChar, LPSTR lpMultiByteStr, int cbMultiByte, LPCCH lpDefaultChar, LPBOOL lpUsedDefaultChar) {
+		return _WideCharToMultiByte(CodePage, dwFlags, lpWideCharStr, cchWideChar, lpMultiByteStr, LimitSize(lpMultiByteStr, cbMultiByte, sizeof(CHAR)), lpDefaultChar, lpUsedDefaultChar);
+	}
 }
 
 namespace HighAddress {
+	bool FixConversions() {
+		return SHOOK(true, &_MultiByteToWideChar, MultiByteToWideChar_Hook) &&
+			SHOOK(true, &_WideCharToMultiByte, WideCharToMultiByte_Hook);
+	}
+
 	bool OccupyLow() {
 		SYSTEM_INFO info;
 		GetSystemInfo(&info);
