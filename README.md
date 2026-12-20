@@ -6,6 +6,8 @@
 
 > 基於 [zhyonc](https://github.com/zhyonc) 的 [TMSLauncher](https://github.com/zhyonc/TMSLauncher)，感謝原作者！
 
+第一次架設的話，可以看[附截圖的新手教學](https://maplepstutorial.com/article/frija-v113-setup-guide)。
+
 - [快速開始](#快速開始)
 - [設定 Hook.ini](#設定-hookini)
 - [功能](#功能)
@@ -22,12 +24,11 @@
 | 你的情況 | 要做的事 |
 |---|---|
 | 加入別人的伺服器 | 向伺服器管理員詢問 IP 或網域，直接看第 2 步 |
-| 自己架設 | 照 [Frija-v113 的架設步驟](https://github.com/FCL2025/Frija-v113#架設步驟)完成第 1～5 步，再回到這裡 |
+| 自己架設 | 照 [Frija-v113 的架設步驟](https://github.com/FCL2025/Frija-v113#架設步驟)啟動伺服器，再回到這裡。不用安裝 Java 和 MySQL |
 
 ### 2. 準備客戶端
 
-1. 下載台服 v113 客戶端 [v113.7z](https://archive.org/download/twms-maplestory/v113.7z)，用 [7-Zip](https://www.7-zip.org/) 解壓縮。
-2. 安裝 [Visual C++ Redistributable x86](https://aka.ms/vs/17/release/vc_redist.x86.exe)。64 位元的 Windows 也要裝 x86 版。
+下載台服 v113 客戶端 [v113.7z](https://archive.org/download/twms-maplestory/v113.7z)，用 [7-Zip](https://www.7-zip.org/) 解壓縮。
 
 ### 3. 放入登入器
 
@@ -143,15 +144,17 @@ v1.0.2 以前的版本沒有自動更新，需要手動更新一次。自動更�
 
 ## 常見問題
 
+**出現找不到 `MSVCP140.dll` 或 `VCRUNTIME140.dll`**
+電腦少了微軟的 Visual C++ 執行元件，請安裝 [Visual C++ Redistributable x86](https://aka.ms/vs/17/release/vc_redist.x86.exe)。
+64 位元的 Windows 也要裝 x86 版。
+
 **出現 `Please run in MapleStory directory`**
 `Launcher.exe` 沒有和 `MapleStory.exe` 放在同一個資料夾。
 
-**出現 `Can't find file Hook.dll` 或 `Windows error code: 225`**
+**出現 `Can't find file Hook.dll` 或 `Unable to inject dll into target`**
 `Hook.dll` 沒有放進去，或被防毒軟體隔離。登入器會把 `Hook.dll` 載入遊戲，因此可能被誤判。
 請確認檔案是從這裡的 Releases 下載的，再把客戶端資料夾加入防毒軟體的排除清單。
-
-**出現 `Unable to inject dll into target`**
-先確認已安裝 [Visual C++ Redistributable x86](https://aka.ms/vs/17/release/vc_redist.x86.exe)，再看訊息裡的錯誤代碼。
+`Windows error code` 是 `225` 時就是被防毒軟體擋下，`5` 是存取被拒，`2` 是找不到檔案。
 
 **無法連到登入伺服器**
 確認伺服器已經顯示「啟動完成」、`Hook.ini` 的 `ServerAddr` 正確，以及伺服器的防火牆有開放 TCP 8484。
