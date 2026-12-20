@@ -100,8 +100,13 @@ namespace {
 				DEBUG(L"Unable to remove login buttons");
 			}
 			// Enter field, or choose a resolution in the system option window
-			if (Config::IsChangeResolution && !(Resolution::Hook() && SysOpt::Hook())) {
-				DEBUG(L"Unable to add the resolution option");
+			if (Config::IsChangeResolution) {
+				if (!Resolution::Hook() || !SysOpt::Hook()) {
+					DEBUG(L"Unable to add the resolution option");
+				}
+				else if (Config::IsChangeSkillEffect && !SysOpt::HookSkillEffect()) {
+					DEBUG(L"Unable to add the skill effect options");
+				}
 			}
 			if (!AntiCheat::RemoveRenderFrameCheck(gMapleR)) {
 				DEBUG(L"Unable to remove Render Frame Check");

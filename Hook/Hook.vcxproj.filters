@@ -39,6 +39,9 @@
     <ClInclude Include="Resolution.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="SkillEffect.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="SysOpt.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -123,6 +126,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Resolution.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="SkillEffect.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="SysOpt.cpp">

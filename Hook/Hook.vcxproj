@@ -126,6 +126,7 @@
     <ClInclude Include="ResMan.h" />
     <ClInclude Include="Gr2D.h" />
     <ClInclude Include="Resolution.h" />
+    <ClInclude Include="SkillEffect.h" />
     <ClInclude Include="SysOpt.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="Resources\ResolutionTable.h" />
@@ -152,6 +153,7 @@
     <ClCompile Include="ResMan.cpp" />
     <ClCompile Include="Gr2D.cpp" />
     <ClCompile Include="Resolution.cpp" />
+    <ClCompile Include="SkillEffect.cpp" />
     <ClCompile Include="SysOpt.cpp" />
     <ClCompile Include="Wnd.cpp" />
     <ClCompile Include="dllmain.cpp" />

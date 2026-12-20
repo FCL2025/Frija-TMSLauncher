@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "Gr2D.h"
 
+#include <unordered_map>
+
 namespace {
 	// IWzGr2D object
 	const size_t kWidthOffset = 0x20;
@@ -156,6 +158,77 @@ namespace {
 		return hr;
 	}
 
+#pragma region Layer
+	const DWORD kLayerVTableRVA = 0x2D3C8;
+	const DWORD kLayerDestructorRVA = 0x6B09;
+	const DWORD kLayerAlphaRVA = 0xD848; // In the function that draws a layer, the alpha has just been read
+	const DWORD kLayerHiddenDistance = 0x5FD;
+
+	// Layers with an opacity. Never freed, because the client may still use the hooks while this dll is unloaded
+	static std::unordered_map<void*, const int*>& layers = *new std::unordered_map<void*, const int*>();
+	static DWORD dwLayerVTable = 0;
+	static DWORD dwLayerVisible = 0;
+	static DWORD dwLayerHidden = 0;
+
+	// void __thiscall IWzGr2DLayer::~IWzGr2DLayer(void *this), called with the second base class
+	static void(__thiscall* _Layer__dtor)(void* ecx) = nullptr;
+	void __fastcall Layer__dtor_Hook(void* ecx, void* edx) {
+		layers.erase((BYTE*)ecx - sizeof(void*));
+		_Layer__dtor(ecx);
+	}
+
+	// Fading and the alpha of every picture change the same value, so it can only be scaled while drawing
+	int __cdecl ScaleLayerAlpha(void* pLayer, int alpha) {
+		if (alpha <= 0) {
+			return alpha;
+		}
+		const auto it = layers.find(pLayer);
+		if (it == layers.end() || *it->second >= 100) {
+			return alpha;
+		}
+		return (alpha > 0xFF ? 0xFF : alpha) * *it->second / 100;
+	}
+
+	// The layer is in ebx, the alpha at [ebp - 28h] and edi is 0. eax, ecx and edx aren't in use
+	__declspec(naked) void LayerAlpha_Hook() {
+		__asm {
+			push dword ptr [ebp - 28h]
+			push ebx
+			call ScaleLayerAlpha
+			add esp, 8
+			mov dword ptr [ebp - 28h], eax
+			cmp eax, edi
+			jle hidden
+			jmp dword ptr [dwLayerVisible]
+		hidden:
+			jmp dword ptr [dwLayerHidden]
+		}
+	}
+
+	bool WriteJump(BYTE* pCode, void* pTarget, size_t size) {
+		DWORD dwProtect;
+		if (!VirtualProtect(pCode, size, PAGE_EXECUTE_READWRITE, &dwProtect)) {
+			return false;
+		}
+		memset(pCode, 0x90, size);
+		pCode[0] = 0xE9;
+		*(DWORD*)(pCode + 1) = (DWORD)pTarget - ((DWORD)pCode + 5);
+		VirtualProtect(pCode, size, dwProtect, &dwProtect);
+		FlushInstructionCache(GetCurrentProcess(), pCode, size);
+		return true;
+	}
+#pragma endregion
+
+	// The first entry of the vtable is in the dll, whatever its file name is
+	BYTE* GetBase(void* pGr2D) {
+		HMODULE hModule = nullptr;
+		if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+			(LPCWSTR)**(void***)pGr2D, &hModule)) {
+			return nullptr;
+		}
+		return (BYTE*)hModule;
+	}
+
 	bool GetScale(HWND hWnd, RECT& client) {
 		return GetClientRect(hWnd, &client) && client.right > 0 && client.bottom > 0 &&
 			(client.right != nWidth || client.bottom != nHeight);
@@ -168,13 +241,10 @@ namespace Gr2D {
 		if (bHooked) {
 			return true;
 		}
-		HMODULE hModule = nullptr;
-		// The first entry of the vtable is in the dll, whatever its file name is
-		if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-			(LPCWSTR)**(void***)pGr2D, &hModule)) {
+		const BYTE* pBase = GetBase(pGr2D);
+		if (pBase == nullptr) {
 			return false;
 		}
-		const BYTE* pBase = (const BYTE*)hModule;
 		const BYTE toggleCode[] = { 0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x5C, 0x53, 0x56, 0x57, 0x8B, 0xD9, 0x6A, 0xF0, 0xFF, 0xB3, 0x98 };
 		const BYTE fitCode[] = { 0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x20, 0x56, 0x57, 0x8B, 0xF1, 0x6A, 0xF0, 0xFF, 0xB6, 0x98, 0x00 };
 		const BYTE snapshotCode[] = { 0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x2C, 0x66, 0x81, 0x7D, 0x0C, 0x13, 0x40 };
@@ -214,6 +284,41 @@ namespace Gr2D {
 		nWidth = width;
 		nHeight = height;
 		return true;
+	}
+
+	bool HookLayer(void* pGr2D) {
+		static bool bTried = false;
+		static bool bHooked = false;
+		if (bTried) {
+			return bHooked;
+		}
+		bTried = true;
+		BYTE* pBase = GetBase(pGr2D);
+		if (pBase == nullptr) {
+			return false;
+		}
+		const BYTE alphaCode[] = { 0x39, 0x7D, 0xD8, 0x0F, 0x8E, 0xFD, 0x05, 0x00, 0x00 }; // cmp [ebp - 28h], edi; jle hidden
+		const BYTE destructorCode[] = { 0x56, 0x8B, 0xF1, 0xC7, 0x46, 0xFC }; // The vtable is the next value
+		BYTE* pAlpha = pBase + kLayerAlphaRVA;
+		BYTE* pDestructor = pBase + kLayerDestructorRVA;
+		dwLayerVTable = (DWORD)pBase + kLayerVTableRVA;
+		if (memcmp(pAlpha, alphaCode, sizeof(alphaCode)) != 0 || memcmp(pDestructor, destructorCode, sizeof(destructorCode)) != 0 ||
+			*(DWORD*)(pDestructor + sizeof(destructorCode)) != dwLayerVTable) {
+			DEBUG(L"Unknown Gr2D_DX8.dll");
+			return false;
+		}
+		dwLayerVisible = (DWORD)pAlpha + sizeof(alphaCode);
+		dwLayerHidden = dwLayerVisible + kLayerHiddenDistance;
+		SADDR(&_Layer__dtor, (ULONG_PTR)pDestructor);
+		// Without the destructor a new layer could get the opacity of an old one at the same address
+		bHooked = SHOOK(true, &_Layer__dtor, Layer__dtor_Hook) && WriteJump(pAlpha, LayerAlpha_Hook, sizeof(alphaCode));
+		return bHooked;
+	}
+
+	void SetLayerOpacity(void* pLayer, const int* pPercent) {
+		if (*(DWORD*)pLayer == dwLayerVTable) {
+			layers[pLayer] = pPercent;
+		}
 	}
 
 	void WindowToScreen(HWND hWnd, POINT& point) {

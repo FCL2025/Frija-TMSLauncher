@@ -33,4 +33,7 @@ namespace Config {
 	// Resolution
 	// Add a resolution combo box to the system option window, TMS113 only. Needs UI2.wz
 	const bool IsChangeResolution = true;
+	// SkillEffect
+	// Add the opacity of skill effects to the system option window, TMS113 only. Needs IsChangeResolution
+	const bool IsChangeSkillEffect = true;
 } 
