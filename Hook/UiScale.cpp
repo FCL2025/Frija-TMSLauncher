@@ -10,7 +10,7 @@ namespace {
 	// TMS113 CWnd and CCtrlWnd. The message handler is the second base class of both
 	const size_t kMsgHandlerOffset = 0x04;
 	const size_t kWndLayerOffset = 0x18;
-	const size_t kCtrlParentOffset = 0x20;
+	const size_t kCtrlParentOffset = 0x24;
 	const size_t kHitTestIndex = 0x24 / sizeof(void*); // CWnd
 	const size_t kIsEnabledIndex = 0x20 / sizeof(void*); // Message handler
 	const size_t kIsShownIndex = 0x28 / sizeof(void*);

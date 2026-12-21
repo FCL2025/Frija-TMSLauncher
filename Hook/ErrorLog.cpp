@@ -57,6 +57,12 @@ namespace {
 	const int kMaxRecords = 8;
 	static Record records[kMaxRecords] = {};
 	static int nRecords = 0;
+	// The last access violation at the moment it happened. The registers of the unhandled exception filter are wrong
+	static CONTEXT faultContext = {};
+	static DWORD dwFaultAddress = 0;
+	static DWORD dwFaultThreadId = 0;
+	static DWORD faultStack[1536];
+	static int nFaultStack = 0;
 	static int nEntries = 0;
 	static CRITICAL_SECTION lock; // The same thread may enter it again
 
@@ -332,7 +338,9 @@ namespace {
 		EnterCriticalSection(&lock);
 		if (++nEntries <= kMaxEntries) {
 			const EXCEPTION_RECORD* pRecord = pException->ExceptionRecord;
-			const CONTEXT* pContext = pException->ContextRecord;
+			const bool bFault = pRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION &&
+				dwFaultAddress == (DWORD)pRecord->ExceptionAddress && dwFaultThreadId == GetCurrentThreadId();
+			const CONTEXT* pContext = bFault ? &faultContext : pException->ContextRecord;
 			Begin();
 			Add(L"遊戲當掉，沒有顯示訊息\r\n");
 			if (pRecord->ExceptionCode == kCppException) {
@@ -353,6 +361,10 @@ namespace {
 					pContext->Ecx, pContext->Edx, pContext->Esi, pContext->Edi, pContext->Ebp, pContext->Esp);
 				Record& record = AddRecord(pContext);
 				record.dwCode = pRecord->ExceptionCode;
+				if (bFault) {
+					record.nStack = nFaultStack; // The filter runs on the same stack and may have overwritten it
+					memcpy(record.stack, faultStack, nFaultStack * sizeof(DWORD));
+				}
 				AddDetails(record);
 			}
 			End();
@@ -362,9 +374,26 @@ namespace {
 #pragma endregion
 
 #pragma region Hooks
-	// Runs for every C++ exception, also for those that are caught
+	void KeepFault(const EXCEPTION_POINTERS* pException) {
+		EnterCriticalSection(&lock);
+		faultContext = *pException->ContextRecord;
+		dwFaultAddress = (DWORD)pException->ExceptionRecord->ExceptionAddress;
+		dwFaultThreadId = GetCurrentThreadId();
+		const NT_TIB* pTib = (const NT_TIB*)NtCurrentTeb();
+		const DWORD dwEsp = faultContext.Esp;
+		const DWORD dwBase = (DWORD)pTib->StackBase;
+		nFaultStack = dwEsp >= (DWORD)pTib->StackLimit && dwEsp < dwBase ? (int)min((dwBase - dwEsp) / sizeof(DWORD), _countof(faultStack)) : 0;
+		memcpy(faultStack, (const void*)dwEsp, nFaultStack * sizeof(DWORD));
+		LeaveCriticalSection(&lock);
+	}
+
+	// Runs for every C++ exception and access violation, also for those that are caught
 	LONG CALLBACK OnException(EXCEPTION_POINTERS* pException) {
 		const EXCEPTION_RECORD* pRecord = pException->ExceptionRecord;
+		if (pRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION) {
+			KeepFault(pException);
+			return EXCEPTION_CONTINUE_SEARCH;
+		}
 		// Without an object it is the same exception, thrown again in a catch block
 		if (pRecord->ExceptionCode != kCppException || pRecord->NumberParameters < 3 || pRecord->ExceptionInformation[1] == 0 || pRecord->ExceptionInformation[2] == 0) {
 			return EXCEPTION_CONTINUE_SEARCH;
