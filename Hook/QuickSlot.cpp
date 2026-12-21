@@ -222,7 +222,7 @@ namespace QuickSlot {
 		if (!bHooked || pStatusBar == nullptr) {
 			return;
 		}
-		bDocked = Resolution::GetWidth() >= kDockMinWidth;
+		bDocked = Resolution::GetUiWidth() >= kDockMinWidth;
 
 		// The client refuses to drop anything on hidden quick slots. The choice of the player stays in the config
 		int& bShown = Field<int>(pStatusBar, kShownOffset);

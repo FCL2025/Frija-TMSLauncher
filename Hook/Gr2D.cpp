@@ -2,6 +2,7 @@
 #include "Gr2D.h"
 
 #include <unordered_map>
+#include <vector>
 
 namespace {
 	// IWzGr2D object
@@ -13,6 +14,8 @@ namespace {
 	const size_t kDeviceStatusOffset = 0x94;
 	const size_t kWindowOffset = 0x98;
 	const size_t kFpsModeOffset = 0x240;
+	const size_t kCenterXOffset = 0xC4; // The camera, updated in every frame before the layers are drawn
+	const size_t kCenterYOffset = 0xC8;
 	const HRESULT kDeviceNotReset = 0x88760869; // D3DERR_DEVICENOTRESET
 
 	const DWORD kToggleWindowModeRVA = 0x3CC2;
@@ -166,6 +169,7 @@ namespace {
 
 	// Layers with an opacity. Never freed, because the client may still use the hooks while this dll is unloaded
 	static std::unordered_map<void*, const int*>& layers = *new std::unordered_map<void*, const int*>();
+	static std::unordered_map<void*, bool>& scaledLayers = *new std::unordered_map<void*, bool>();
 	static DWORD dwLayerVTable = 0;
 	static DWORD dwLayerVisible = 0;
 	static DWORD dwLayerHidden = 0;
@@ -174,6 +178,7 @@ namespace {
 	static void(__thiscall* _Layer__dtor)(void* ecx) = nullptr;
 	void __fastcall Layer__dtor_Hook(void* ecx, void* edx) {
 		layers.erase((BYTE*)ecx - sizeof(void*));
+		scaledLayers.erase((BYTE*)ecx - sizeof(void*));
 		_Layer__dtor(ecx);
 	}
 
@@ -216,6 +221,123 @@ namespace {
 		VirtualProtect(pCode, size, dwProtect, &dwProtect);
 		FlushInstructionCache(GetCurrentProcess(), pCode, size);
 		return true;
+	}
+#pragma endregion
+
+#pragma region Scale
+	// In the function that draws a layer. The position, the size of the picture and the clipping are all made from these arguments
+	const DWORD kSetVerticesCallRVA = 0xDADC;
+	const DWORD kSetVerticesRVA = 0xCDC2;
+	const size_t kGetOriginIndex = 0x60 / sizeof(void*); // IWzVector2D
+	const size_t kGetOverlayIndex = 0xF8 / sizeof(void*); // IWzGr2DLayer
+	const int kMaxOrigins = 32;
+	const GUID kIID_IWzVector2D = { 0xF28BD1ED, 0x3DEB, 0x4F92, { 0x9E, 0xEC, 0x10, 0xEF, 0x5A, 0x1C, 0x3F, 0xB4 } };
+
+	static void* pScaledGr2D = nullptr;
+	static std::vector<void*>& scaledOrigins = *new std::vector<void*>();
+	static int nScale = 1;
+
+	// The same object can have more than one pointer. The caller owns the reference
+	IUnknown* GetVector(IUnknown* pUnknown) {
+		IUnknown* pVector = nullptr;
+		if (pUnknown == nullptr || FAILED(pUnknown->QueryInterface(kIID_IWzVector2D, (void**)&pVector))) {
+			return nullptr;
+		}
+		return pVector;
+	}
+
+	IUnknown* GetVectorProperty(IUnknown* pObject, size_t index) {
+		typedef HRESULT(__stdcall* Get_t)(IUnknown* pThis, VARIANT* pValue);
+		VARIANT value;
+		VariantInit(&value);
+		IUnknown* pVector = nullptr;
+		if (SUCCEEDED((*(Get_t**)pObject)[index](pObject, &value)) && (value.vt == VT_UNKNOWN || value.vt == VT_DISPATCH)) {
+			pVector = GetVector(value.punkVal);
+		}
+		VariantClear(&value);
+		return pVector;
+	}
+
+	bool IsLayer(void* pObject) {
+		return *(DWORD*)pObject == dwLayerVTable;
+	}
+
+	bool FindScaledOrigin(IUnknown* pLayer) {
+		bool bScaled = false;
+		IUnknown* pOrigin = GetVectorProperty(pLayer, kGetOriginIndex);
+		for (int i = 0; pOrigin != nullptr && i < kMaxOrigins; i++) {
+			bool bFound = false;
+			for (void* pScaled : scaledOrigins) {
+				bFound |= pScaled == pOrigin;
+			}
+			// The layer below already knows it
+			if (bFound || IsLayer(pOrigin)) {
+				bScaled = bFound || Gr2D::IsLayerScaled(pOrigin);
+				pOrigin->Release();
+				pOrigin = nullptr;
+				break;
+			}
+			IUnknown* pNext = GetVectorProperty(pOrigin, kGetOriginIndex);
+			pOrigin->Release();
+			pOrigin = pNext;
+		}
+		if (pOrigin != nullptr) {
+			pOrigin->Release();
+		}
+		if (!bScaled) {
+			// Some effects are placed on the screen and only drawn above another layer
+			IUnknown* pOverlay = GetVectorProperty(pLayer, kGetOverlayIndex);
+			if (pOverlay != nullptr) {
+				bScaled = pOverlay != pLayer && IsLayer(pOverlay) && Gr2D::IsLayerScaled(pOverlay);
+				pOverlay->Release();
+			}
+		}
+		return bScaled;
+	}
+
+	// The texture coordinates are a quarter of a texel too high. That doesn't matter at the original size, but in twice the size
+	// every other pixel would be exactly between two texels and get a random one of them. So the vertices move a bit less
+	// than half a pixel in the direction of the texture, which keeps the edges. This is right for a scale of 2 and 3
+	const size_t kVerticesOffset = 0x74; // Layer, two floats each
+	const size_t kRowSizeOffset = 0x7C; // Two for each vertex of a row
+	const float kVertexShift = 0.4f;
+	float GetShift(float from, float to) {
+		return to > from ? kVertexShift : to < from ? -kVertexShift : 0.0f;
+	}
+	void ShiftVertices(void* pLayer, const int* pCanvasSize) {
+		float* pVertices = Field<float*>(pLayer, kVerticesOffset);
+		const int nRowSize = Field<int>(pLayer, kRowSizeOffset);
+		const int nRows = (pCanvasSize[1] + pCanvasSize[3] - 1) / pCanvasSize[3] + 1;
+		if (pVertices == nullptr || nRowSize < 4 || nRows < 2) {
+			return;
+		}
+		const float* pNextRow = pVertices + nRowSize;
+		const float x = GetShift(pVertices[0], pVertices[2]) + GetShift(pVertices[0], pNextRow[0]);
+		const float y = GetShift(pVertices[1], pVertices[3]) + GetShift(pVertices[1], pNextRow[1]);
+		for (int i = 0; i < nRowSize * nRows; i += 2) {
+			pVertices[i] += x;
+			pVertices[i + 1] += y;
+		}
+	}
+
+	// int __thiscall IWzGr2DLayer::SetVertices(void *this, int nRotation, int nWidth, int nHeight, RECT *pRect, int *pCanvasSize, int nFlipX)
+	// It keeps the last arguments, does nothing if they are the same and returns 1 then. The caller compares its own size with the
+	// picture to choose the filter, so a picture which wasn't stretched before is enlarged without a blur
+	static int(__thiscall* _Layer__SetVertices)(void* ecx, int nRotation, int nWidth, int nHeight, const RECT* pRect, const int* pCanvasSize, int nFlipX) = nullptr;
+	int __fastcall Layer__SetVertices_Hook(void* ecx, void* edx, int nRotation, int nWidth, int nHeight, const RECT* pRect, const int* pCanvasSize, int nFlipX) {
+		if (nScale == 1 || !Gr2D::IsLayerScaled(ecx)) {
+			return _Layer__SetVertices(ecx, nRotation, nWidth, nHeight, pRect, pCanvasSize, nFlipX);
+		}
+		// The position is one in the map, the camera decides which part of it is on the screen
+		const int x = Field<int>(pScaledGr2D, kCenterXOffset) - Field<int>(pScaledGr2D, kWidthOffset) / 2;
+		const int y = Field<int>(pScaledGr2D, kCenterYOffset) - Field<int>(pScaledGr2D, kHeightOffset) / 2;
+		const RECT rect = { x + (pRect->left - x) * nScale, y + (pRect->top - y) * nScale,
+			x + (pRect->right - x) * nScale, y + (pRect->bottom - y) * nScale };
+		const int ret = _Layer__SetVertices(ecx, nRotation, nWidth * nScale, nHeight * nScale, &rect, pCanvasSize, nFlipX * nScale);
+		if (ret == 0) {
+			ShiftVertices(ecx, pCanvasSize);
+		}
+		return ret;
 	}
 #pragma endregion
 
@@ -319,6 +441,70 @@ namespace Gr2D {
 		if (*(DWORD*)pLayer == dwLayerVTable) {
 			layers[pLayer] = pPercent;
 		}
+	}
+
+	bool HookScale(void* pGr2D) {
+		static bool bTried = false;
+		static bool bHooked = false;
+		if (bTried) {
+			return bHooked;
+		}
+		bTried = true;
+		if (!HookLayer(pGr2D)) {
+			return false;
+		}
+		BYTE* pBase = GetBase(pGr2D);
+		BYTE* pCall = pBase + kSetVerticesCallRVA;
+		pScaledGr2D = pGr2D;
+		BYTE* pSetVertices = pBase + kSetVerticesRVA;
+		const BYTE functionCode[] = { 0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x5C, 0x53, 0x56, 0x8B, 0xD9, 0x33, 0xF6 };
+		if (memcmp(pSetVertices, functionCode, sizeof(functionCode)) != 0 || pCall[0] != 0xE8 ||
+			*(DWORD*)(pCall + 1) != (DWORD)pSetVertices - ((DWORD)pCall + 5)) {
+			DEBUG(L"Unknown Gr2D_DX8.dll");
+			return false;
+		}
+		SADDR(&_Layer__SetVertices, (ULONG_PTR)pSetVertices);
+		DWORD dwProtect;
+		if (!VirtualProtect(pCall, 5, PAGE_EXECUTE_READWRITE, &dwProtect)) {
+			return false;
+		}
+		*(DWORD*)(pCall + 1) = (DWORD)Layer__SetVertices_Hook - ((DWORD)pCall + 5);
+		VirtualProtect(pCall, 5, dwProtect, &dwProtect);
+		FlushInstructionCache(GetCurrentProcess(), pCall, 5);
+		bHooked = true;
+		return true;
+	}
+
+	void SetScale(int nNewScale) {
+		nScale = nNewScale;
+	}
+
+	void AddScaledOrigin(void* pVector) {
+		IUnknown* pUnknown = GetVector((IUnknown*)pVector);
+		if (pUnknown != nullptr) {
+			scaledOrigins.push_back(pUnknown);
+			pUnknown->Release();
+		}
+	}
+
+	void SetLayerScaled(void* pLayer, bool bScaled) {
+		// Before the hook is installed nothing would remove the layer from the list
+		if (dwLayerVTable != 0 && pLayer != nullptr && IsLayer(pLayer)) {
+			scaledLayers[pLayer] = bScaled;
+		}
+	}
+
+	bool IsLayerScaled(void* pLayer) {
+		if (dwLayerVTable == 0 || pLayer == nullptr || !IsLayer(pLayer)) {
+			return false;
+		}
+		const auto it = scaledLayers.find(pLayer);
+		if (it != scaledLayers.end()) {
+			return it->second;
+		}
+		const bool bScaled = FindScaledOrigin((IUnknown*)pLayer);
+		scaledLayers[pLayer] = bScaled;
+		return bScaled;
 	}
 
 	void WindowToScreen(HWND hWnd, POINT& point) {

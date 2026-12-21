@@ -23,6 +23,7 @@
 #include "ScreenShake.h"
 #include "StatWindow.h"
 #include "SysOpt.h"
+#include "UiScale.h"
 #include "Wnd.h"
 
 #include "Resources/Config.h"
@@ -133,6 +134,9 @@ namespace {
 					DEBUG(L"Unable to add the resolution option");
 				}
 				else {
+					if (!UiScale::Hook()) {
+						DEBUG(L"Unable to enlarge the status bar");
+					}
 					if (!QuickSlot::Hook()) {
 						DEBUG(L"Unable to dock the quick slots");
 					}

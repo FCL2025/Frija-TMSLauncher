@@ -11,6 +11,13 @@ namespace Resolution {
 	// The resolution in use
 	int GetWidth();
 	int GetHeight();
+	// A pixel of the status bar is this many pixels of the screen
+	int GetScale();
+	// The screen size divided by the scale. Scaled layers and windows have their position in it
+	int GetUiWidth();
+	int GetUiHeight();
+	// The client keeps tooltips and the IME window inside of the screen, or of the UI size
+	void SetUiLimits(bool bUi);
 
 	// Takes effect at the next frame
 	void Select(int index);

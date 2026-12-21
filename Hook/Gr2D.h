@@ -12,6 +12,15 @@ namespace Gr2D {
 	// The percentage is read at every frame, so the pointer must stay valid
 	void SetLayerOpacity(void* pLayer, const int* pPercent);
 
+	// Draws some layers larger. Their positions are UI positions: a pixel of the UI is nScale pixels of the screen
+	bool HookScale(void* pGr2D);
+	void SetScale(int nScale);
+	// Everything that hangs on this vector is drawn larger. It must never be freed
+	void AddScaledOrigin(void* pVector);
+	// Until the layer is freed. Without it a layer is the same as the one it hangs on or lies on
+	void SetLayerScaled(void* pLayer, bool bScaled);
+	bool IsLayerScaled(void* pLayer);
+
 	// The window is smaller than the screen size if the monitor is too small
 	void WindowToScreen(HWND hWnd, POINT& point);
 	void ScreenToWindow(HWND hWnd, POINT& point);

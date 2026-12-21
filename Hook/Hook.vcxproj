@@ -140,6 +140,7 @@
     <ClInclude Include="MaxHp.h" />
     <ClInclude Include="StatWindow.h" />
     <ClInclude Include="SysOpt.h" />
+    <ClInclude Include="UiScale.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="Resources\ResolutionTable.h" />
     <ClInclude Include="Resources\AOBList.h" />
@@ -179,6 +180,7 @@
     <ClCompile Include="MaxHp.cpp" />
     <ClCompile Include="StatWindow.cpp" />
     <ClCompile Include="SysOpt.cpp" />
+    <ClCompile Include="UiScale.cpp" />
     <ClCompile Include="Wnd.cpp" />
     <ClCompile Include="dllmain.cpp" />
     <ClCompile Include="Network.cpp" />

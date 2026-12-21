@@ -2,6 +2,7 @@
 #include "Gr2D.h"
 #include "QuickSlot.h"
 #include "Resolution.h"
+#include "UiScale.h"
 
 #include "Resources/ResolutionTable.h"
 
@@ -12,17 +13,18 @@ namespace {
 		const char* name;
 		int width;
 		int height;
+		int scale; // Of the status bar, a whole number so that the pictures stay sharp. The height divided by it must be at least 600
 	};
 
 	// The server sends map objects up to the diagonal of the largest one, see MapConstants.java of Frija-v113
 	const ScreenSize kScreenSizes[] = {
-		{ "800*600", 800, 600 },
-		{ "1024*720", 1024, 720 },
-		{ "1280*768", 1280, 768 },
-		{ "1600*900", 1600, 900 },
-		{ "1920*1080 (FHD)", 1920, 1080 },
-		{ "2560*1440 (2K)", 2560, 1440 },
-		{ "3840*2160 (4K)", 3840, 2160 },
+		{ "800*600", 800, 600, 1 },
+		{ "1024*720", 1024, 720, 1 },
+		{ "1280*768", 1280, 768, 1 },
+		{ "1600*900", 1600, 900, 1 },
+		{ "1920*1080 (FHD)", 1920, 1080, 1 },
+		{ "2560*1440 (2K)", 2560, 1440, 2 },
+		{ "3840*2160 (4K)", 3840, 2160, 2 },
 	};
 	const int kDefaultIndex = 0;
 
@@ -85,8 +87,14 @@ namespace {
 	static int nIndex = kDefaultIndex; // Chosen
 	static const ScreenSize* pCurrent = &kScreenSizes[0]; // In use
 	static const ScreenSize* pField = nullptr; // The last one in a map, the windows are placed for it
+	static int nFieldScale = 1;
 	static bool bLoaded = false;
 	static bool bPending = false;
+	static int nScale = 1; // In use
+
+	ScreenSize GetUiSize(const ScreenSize& size, int scale) {
+		return { size.name, size.width / scale, size.height / scale, 1 };
+	}
 
 	template <typename T>
 	T& Field(void* pObject, size_t offset) {
@@ -103,6 +111,34 @@ namespace {
 	static double dCenterX = 400.0;
 	static double dCenterY = 300.0;
 	static int nHoleY = 110;
+
+	// Values of windows and layers that are as large as the status bar: notices that rise above it, the two menus of
+	// its buttons, the messages at the lower right and the flashes of HP and MP
+	const DWORD kUiValues[][2] = {
+		{ 0x00531A6F, 0x005331EB },
+		{ 0x0085664D, 0x00856F23 },
+		{ 0x008B13DB, 0x008B17A5 },
+		{ 0x008EFA15, 0x008EFCB6 },
+	};
+	// The limits of tooltips and of the IME window of a text box, only while one that belongs to them is placed
+	const DWORD kUiLimits[][2] = {
+		{ 0x004D9453, 0x004D9469 },
+		{ 0x008FF888, 0x008FFEB9 },
+		{ 0x009076C7, 0x009076DA },
+	};
+	// The lowest position of the camera. A larger status bar would hide a player at the bottom of the map
+	const DWORD kCameraBottom = 0x00670F21;
+	const int kBarHeight = 71;
+
+	template <size_t N>
+	bool IsInRange(DWORD address, const DWORD(&ranges)[N][2]) {
+		for (const DWORD(&range)[2] : ranges) {
+			if (address >= range[0] && address <= range[1]) {
+				return true;
+			}
+		}
+		return false;
+	}
 
 	int GetScreenValue(const ScreenValue& value, int width, int height) {
 		return (value.w * width + value.h * height) / 2 + value.offset + value.area * width * height;
@@ -156,8 +192,10 @@ namespace {
 		// Another patch on the same page may have restored its protection
 		UnprotectScreenValues();
 		for (const ScreenValue& value : kScreenValues) {
-			*(int*)value.address = GetScreenValue(value, width, height);
+			const int scale = IsInRange(value.address, kUiValues) ? nScale : 1;
+			*(int*)value.address = GetScreenValue(value, width / scale, height / scale);
 		}
+		*(int*)kCameraBottom -= kBarHeight * (nScale - 1);
 		FlushInstructionCache(GetCurrentProcess(), nullptr, 0);
 		gDialogCenterX = width / 2;
 		gNpcDialogCenterX = width / 2;
@@ -291,9 +329,12 @@ namespace {
 	// TMS113 IWzGr2D::Getcenter, adds a reference
 	static auto IWzGr2D__Getcenter = reinterpret_cast<void** (__thiscall*)(void* ecx, void** ppCenter)>(0x004379AC);
 
+	// The block is placed in the UI size, but the origin is the center of the screen
 	void ResetBarOrigin() {
 		if (pBarOrigin != nullptr) {
-			Vector::RelMove(pBarOrigin, -kScreenSizes[0].width / 2, pCurrent->height / 2 - kScreenSizes[0].height);
+			const ScreenSize ui = GetUiSize(*pCurrent, nScale);
+			Vector::RelMove(pBarOrigin, (ui.width - kScreenSizes[0].width - pCurrent->width) / 2,
+				ui.height - kScreenSizes[0].height - pCurrent->height / 2);
 		}
 	}
 
@@ -308,11 +349,13 @@ namespace {
 			Vector::SetOrigin(pBarOrigin, pCenter);
 			((IUnknown*)pCenter)->Release();
 			ResetBarOrigin();
+			Gr2D::AddScaledOrigin(pBarOrigin);
 		}
 		for (size_t offset : kStatusBarLayerOffsets) {
 			void* pLayer = Field<void*>(pStatusBar, offset);
 			if (pLayer != nullptr) {
 				Vector::SetOrigin(pLayer, pBarOrigin);
+				Gr2D::SetLayerScaled(pLayer, true); // The client may have looked for a window before the origin was set
 			}
 		}
 	}
@@ -477,7 +520,12 @@ namespace {
 	void RelocateWindows(const ScreenSize& from, const ScreenSize& to) {
 		ForEachWindow([&](void* pWnd) {
 			if (pWnd != gStatusBar && pWnd != gSlideNotice) {
-				RelocateWindow(pWnd, from, to);
+				if (Gr2D::IsLayerScaled(Field<void*>(pWnd, kWndLayerOffset))) {
+					RelocateWindow(pWnd, GetUiSize(from, nFieldScale), GetUiSize(to, nScale));
+				}
+				else {
+					RelocateWindow(pWnd, from, to);
+				}
 			}
 		});
 		if (gConfig != nullptr) {
@@ -525,6 +573,17 @@ namespace {
 #pragma endregion
 
 #pragma region Mouse
+	// TMS113 int __thiscall CInputSystem::GetCursorPos(void *this, POINT *pPoint). Without a mouse device it is the position
+	// in the window, which is smaller than the screen size if the monitor is too small
+	static int(__thiscall* _CInputSystem__GetCursorPos)(void* ecx, POINT* pPoint) = nullptr;
+	int __fastcall CInputSystem__GetCursorPos_Hook(void* ecx, void* edx, POINT* pPoint) {
+		const int ret = _CInputSystem__GetCursorPos(ecx, pPoint);
+		if (ret != 0 && Field<void*>(ecx, kMouseDeviceOffset) == nullptr) {
+			Gr2D::WindowToScreen(Field<HWND>(ecx, 0), *pPoint);
+		}
+		return ret;
+	}
+
 	// TMS113 int __thiscall CInputSystem::SetCursorPos(void *this, int x, int y)
 	static int(__thiscall* _CInputSystem__SetCursorPos)(void* ecx, int x, int y) = nullptr;
 	static auto CInputSystem__SetCursorVectorPos = reinterpret_cast<void(__thiscall*)(void* ecx, int x, int y)>(0x005CEFE7);
@@ -590,6 +649,8 @@ namespace {
 		}
 		const ScreenSize old = *pCurrent;
 		pCurrent = &size;
+		nScale = UiScale::IsHooked() && Gr2D::HookScale(gGr2D) ? size.scale : 1;
+		Gr2D::SetScale(nScale);
 		WriteScreenValues(size.width, size.height);
 		Field<int>(gWndMan, kWndWidthOffset) = size.width;
 		Field<int>(gWndMan, kWndHeightOffset) = size.height;
@@ -615,6 +676,7 @@ namespace {
 			RelocateWindows(*pField, size);
 		}
 		pField = &size;
+		nFieldScale = nScale;
 		return true;
 	}
 
@@ -624,6 +686,9 @@ namespace {
 		if (pStage != nullptr && !IsKindOf(pStage, kInterStageRTTI)) {
 			Load();
 			bPending = false;
+			if (gGr2D != nullptr && UiScale::IsHooked()) {
+				Gr2D::HookScale(gGr2D); // Before the first window, so that every one of them is known
+			}
 			// The artwork of login, cash shop and auction is made for 800x600
 			if (!(IsKindOf(pStage, kFieldRTTI) ? SetFieldScreenSize(kScreenSizes[nIndex]) : SetScreenSize(kScreenSizes[0]))) {
 				DEBUG(L"Unable to change the resolution");
@@ -635,6 +700,7 @@ namespace {
 	// TMS113 void __thiscall CWvsApp::CallUpdate(void *this, int tCurTime)
 	static void(__thiscall* _CWvsApp__CallUpdate)(void* ecx, int tCurTime) = nullptr;
 	void __fastcall CWvsApp__CallUpdate_Hook(void* ecx, void* edx, int tCurTime) {
+		UiScale::InputScope scope(false); // A dialog runs its own loop inside of a click
 		// Not in the combo box event, because the windows are moved
 		if (bPending) {
 			void* pStage = gStage;
@@ -667,6 +733,7 @@ namespace Resolution {
 		SADDR(&_CWvsApp__CallUpdate, 0x00A143D4);
 		SADDR(&_CWndMan__TranslateMessage, 0x00A0327E);
 		SADDR(&_CInputSystem__SetCursorPos, 0x005CF7AD);
+		SADDR(&_CInputSystem__GetCursorPos, 0x005CF2AE);
 		SADDR(&_CUIStatusBar__ctor, 0x008E090C);
 		SADDR(&_CWnd__CreateWnd, 0x009FA403);
 		SADDR(&_CSlideNotice__SetText, 0x007E32E7);
@@ -676,7 +743,8 @@ namespace Resolution {
 			SHOOK(true, &_CSlideNotice__SetText, CSlideNotice__SetText_Hook) &&
 			SHOOK(true, &_CWvsApp__CallUpdate, CWvsApp__CallUpdate_Hook) &&
 			SHOOK(true, &_CWndMan__TranslateMessage, CWndMan__TranslateMessage_Hook) &&
-			SHOOK(true, &_CInputSystem__SetCursorPos, CInputSystem__SetCursorPos_Hook);
+			SHOOK(true, &_CInputSystem__SetCursorPos, CInputSystem__SetCursorPos_Hook) &&
+			SHOOK(true, &_CInputSystem__GetCursorPos, CInputSystem__GetCursorPos_Hook);
 	}
 
 	int GetCount() {
@@ -698,6 +766,27 @@ namespace Resolution {
 
 	int GetHeight() {
 		return pCurrent->height;
+	}
+
+	int GetScale() {
+		return nScale;
+	}
+
+	int GetUiWidth() {
+		return pCurrent->width / nScale;
+	}
+
+	int GetUiHeight() {
+		return pCurrent->height / nScale;
+	}
+
+	void SetUiLimits(bool bUi) {
+		const int scale = bUi ? nScale : 1;
+		for (const ScreenValue& value : kScreenValues) {
+			if (IsInRange(value.address, kUiLimits)) {
+				*(int*)value.address = GetScreenValue(value, pCurrent->width / scale, pCurrent->height / scale);
+			}
+		}
 	}
 
 	void Select(int index) {

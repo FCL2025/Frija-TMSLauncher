@@ -78,6 +78,9 @@
     <ClInclude Include="SysOpt.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="UiScale.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="Resources\ResolutionTable.h">
       <Filter>Resource Files</Filter>
     </ClInclude>
@@ -201,6 +204,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="SysOpt.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="UiScale.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Config.cpp">
