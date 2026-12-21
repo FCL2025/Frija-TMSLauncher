@@ -5,6 +5,8 @@
 namespace ResMan {
 	bool Extend(Rosemary& r);
 	_variant_t GetObjectA(std::wstring wsPath);
+	// Forget resources that weren't used for this time in milliseconds. What is still in use stays in memory. TMS113 only
+	void FlushCache(DWORD dwAge);
 	IUnknown* GetUnknown(_variant_t* tagVar);
 	IWzPropertyPtr GetWzImage(std::wstring wsPath);
 	// False if it is missing, without the exception that the client throws. True if it can't be asked. TMS113 only

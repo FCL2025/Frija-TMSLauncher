@@ -89,6 +89,15 @@ namespace ResMan {
 		return SUCCEEDED(pGetObject(pResMan, _bstr_t(sPath), vtMissing, vtMissing, &vResult)) && vResult.vt != VT_EMPTY;
 	}
 
+	void FlushCache(DWORD dwAge) {
+		typedef HRESULT(__stdcall* FlushCachedObjects_t)(void* pThis, int tFlush);
+		const size_t kFlushCachedObjectsSlot = 0x24 / sizeof(void*);
+		void* pResMan = GetResMan();
+		if (pResMan != nullptr) {
+			(*reinterpret_cast<FlushCachedObjects_t**>(pResMan))[kFlushCachedObjectsSlot](pResMan, (int)dwAge);
+		}
+	}
+
 	IUnknown* GetUnknown(_variant_t* tagVar) {
 		if (tagVar->vt == VT_EMPTY) {
 			return nullptr;

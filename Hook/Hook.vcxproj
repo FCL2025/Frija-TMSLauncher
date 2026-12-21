@@ -134,6 +134,7 @@
     <ClInclude Include="DoubleJump.h" />
     <ClInclude Include="HighAddress.h" />
     <ClInclude Include="MeleeSwing.h" />
+    <ClInclude Include="MemorySaver.h" />
     <ClInclude Include="ActionLock.h" />
     <ClInclude Include="SkillEffect.h" />
     <ClInclude Include="AttackLimit.h" />
@@ -174,6 +175,7 @@
     <ClCompile Include="DoubleJump.cpp" />
     <ClCompile Include="HighAddress.cpp" />
     <ClCompile Include="MeleeSwing.cpp" />
+    <ClCompile Include="MemorySaver.cpp" />
     <ClCompile Include="ActionLock.cpp" />
     <ClCompile Include="SkillEffect.cpp" />
     <ClCompile Include="AttackLimit.cpp" />

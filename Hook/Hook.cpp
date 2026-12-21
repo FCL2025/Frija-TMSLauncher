@@ -15,6 +15,7 @@
 #include "Logo.h"
 #include "MaxHp.h"
 #include "MeleeSwing.h"
+#include "MemorySaver.h"
 #include "Network.h"
 #include "PointAllocation.h"
 #include "QuickSlot.h"
@@ -92,6 +93,10 @@ namespace {
 			if (!AntiCheat::RemoveSecurityClient(gMapleR)) {
 				DEBUG(L"Unable to remove SecurityClient");
 			}
+			// Open the wz files
+			if (Config::IsUnmapCharacter && !MemorySaver::HookFiles()) {
+				DEBUG(L"Unable to read the large WZ files from the disk");
+			}
 			// Check if base.wz exists? wz default mode or img mode
 			// Check if multiple.wz exists? wz multiple mode or wz default mode
 			if (!HookEx::Mount(gMapleR, Network::GetMapleVersion(), &Config::MapleWZKey)) {
@@ -102,6 +107,9 @@ namespace {
 			}
 			if (!ErrorLog::HookResources()) {
 				DEBUG(L"Unable to record the resources for the error log");
+			}
+			if (Config::IsReleaseMemory && !MemorySaver::HookRelease()) {
+				DEBUG(L"Unable to release unused resources");
 			}
 			if (!DamageCap::Hook(Config::MaxDamage)) {
 				DEBUG(L"Unable to change the damage cap");

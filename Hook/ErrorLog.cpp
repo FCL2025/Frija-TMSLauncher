@@ -249,11 +249,28 @@ namespace {
 			time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute, time.wSecond);
 	}
 
-	void End() {
-		MEMORYSTATUSEX status = { sizeof(status) };
-		if (GlobalMemoryStatusEx(&status)) {
-			Add(L"遊戲可用的記憶體：還剩 %d MB，共 %d MB\r\n", (int)(status.ullAvailVirtual >> 20), (int)(status.ullTotalVirtual >> 20));
+	// Addresses, not RAM: the client crashes when it has no room for something, even if the computer has enough memory
+	void AddMemory() {
+		SYSTEM_INFO system;
+		GetSystemInfo(&system);
+		const ULONGLONG uEnd = (ULONGLONG)(DWORD)system.lpMaximumApplicationAddress + 1;
+		ULONGLONG uFree = 0, uLargest = 0, uMapped = 0, uPrivate = 0, uImage = 0;
+		MEMORY_BASIC_INFORMATION info;
+		for (ULONGLONG uAddress = 0; uAddress < uEnd && VirtualQuery((const void*)(DWORD)uAddress, &info, sizeof(info)) != 0; uAddress += info.RegionSize) {
+			if (info.State == MEM_FREE) {
+				uFree += info.RegionSize;
+				uLargest = max(uLargest, (ULONGLONG)info.RegionSize);
+			}
+			else {
+				(info.Type == MEM_MAPPED ? uMapped : info.Type == MEM_IMAGE ? uImage : uPrivate) += info.RegionSize;
+			}
 		}
+		Add(L"遊戲可用的記憶體：還剩 %d MB，共 %d MB，最大的連續空間 %d MB\r\n", (int)(uFree >> 20), (int)(uEnd >> 20), (int)(uLargest >> 20));
+		Add(L"已使用：WZ 檔 %d MB，圖片與資料 %d MB，程式 %d MB\r\n", (int)(uMapped >> 20), (int)(uPrivate >> 20), (int)(uImage >> 20));
+	}
+
+	void End() {
+		AddMemory();
 		Add(L"\r\n");
 
 		wchar_t sPath[MAX_PATH];

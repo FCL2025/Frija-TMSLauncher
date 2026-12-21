@@ -66,6 +66,11 @@ namespace Config {
 	const bool IsChineseStatDetail = true;
 	// Use a wider background for the detail window of the stat window, TMS113 only. Needs UI2.wz
 	const bool IsWideStatDetail = true;
+	// MemorySaver
+	// Don't map Character2.wz and the following ones into memory, TMS113 only. Leaves more addresses for everything else
+	const bool IsUnmapCharacter = true;
+	// Release resources that weren't used for 3 minutes, all unused ones when memory runs low, TMS113 only
+	const bool IsReleaseMemory = true;
 	// HighAddress
 	// Let the client use addresses above 2GB from the start, to find code that can't handle them. Debug build only
 	const bool IsHighAddressTest = false;
