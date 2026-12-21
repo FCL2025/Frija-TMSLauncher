@@ -601,7 +601,70 @@ namespace {
 		}
 	}
 
+	// The client opens a window where it was closed, without a check. The size of the window isn't known before it is open,
+	// so the first time after a change it is moved into the screen in the next update, before it is drawn. After that the
+	// player may put it partly outside again. The positions in the registry can be from another screen size as well
+	static bool isPositionChecked[kSavedCount] = {};
+	struct OpenedPosition {
+		int index;
+		int x;
+		int y;
+	};
+	static std::vector<OpenedPosition> openedPositions;
+
+	void AddOpenedPosition(int index, int x, int y) {
+		if (index >= 0 && index < kSavedCount && !isPositionChecked[index]) {
+			openedPositions.push_back({ index, x, y });
+		}
+	}
+
+	// TMS113 void __thiscall CConfig::GetUIWndPos(void *this, int index, int *pX, int *pY, int *pOption)
+	static void(__thiscall* _CConfig__GetUIWndPos)(void* ecx, int index, int* pX, int* pY, int* pOption) = nullptr;
+	void __fastcall CConfig__GetUIWndPos_Hook(void* ecx, void* edx, int index, int* pX, int* pY, int* pOption) {
+		_CConfig__GetUIWndPos(ecx, index, pX, pY, pOption);
+		AddOpenedPosition(index, *pX, *pY);
+	}
+
+	// TMS113, the same with a text, only for index 6. It writes nothing for any other
+	static void(__thiscall* _CConfig__GetUIWndPosText)(void* ecx, int index, int* pX, int* pY, int* pOption, void* pText) = nullptr;
+	void __fastcall CConfig__GetUIWndPosText_Hook(void* ecx, void* edx, int index, int* pX, int* pY, int* pOption, void* pText) {
+		_CConfig__GetUIWndPosText(ecx, index, pX, pY, pOption, pText);
+		if (index == 6) {
+			AddOpenedPosition(index, *pX, *pY);
+		}
+	}
+
+	void CheckOpenedWindows() {
+		if (openedPositions.empty()) {
+			return;
+		}
+		const ScreenSize area = GetWindowArea(*pCurrent, nScale);
+		ForEachWindow([&](void* pWnd) {
+			if (pWnd == gStatusBar || pWnd == gSlideNotice) {
+				return;
+			}
+			void* pMsgHandler = (BYTE*)pWnd + sizeof(void*);
+			const int x = CWnd__GetAbsLeft(pMsgHandler);
+			const int y = CWnd__GetAbsTop(pMsgHandler);
+			for (const OpenedPosition& position : openedPositions) {
+				if (position.x != x || position.y != y) {
+					continue;
+				}
+				isPositionChecked[position.index] = true;
+				const int newX = Clamp(x, 0, area.width - Field<int>(pWnd, kWndWidthOffset));
+				const int newY = Clamp(y, 0, area.height - Field<int>(pWnd, kWndHeightOffset));
+				if (newX != x || newY != y) {
+					CWnd__MoveWnd(pWnd, newX, newY);
+				}
+				break;
+			}
+		});
+		openedPositions.clear();
+	}
+
 	void RelocateWindows(const ScreenSize& from, const ScreenSize& to) {
+		std::fill(std::begin(isPositionChecked), std::end(isPositionChecked), false);
+		openedPositions.clear();
 		ForEachWindow([&](void* pWnd) {
 			if (pWnd != gStatusBar && pWnd != gSlideNotice) {
 				if (Gr2D::IsLayerScaled(Field<void*>(pWnd, kWndLayerOffset))) {
@@ -615,7 +678,7 @@ namespace {
 		const ScreenSize oldArea = GetWindowArea(from, nFieldScale);
 		const ScreenSize area = GetWindowArea(to, nScale);
 		if (gConfig != nullptr) {
-			// Closed windows. The client opens them at the saved position without a check
+			// Closed windows, CheckOpenedWindows does the rest when they are opened
 			for (int i = 0; i < kSavedCount; i++) {
 				int& x = Field<int>(gConfig, kSavedXOffset + i * sizeof(int));
 				int& y = Field<int>(gConfig, kSavedYOffset + i * sizeof(int));
@@ -805,6 +868,7 @@ namespace {
 				}
 			}
 		}
+		CheckOpenedWindows();
 		_CWvsApp__CallUpdate(ecx, tCurTime);
 	}
 #pragma endregion
@@ -814,6 +878,12 @@ namespace Resolution {
 	bool Hook() {
 		if (!CheckScreenValues()) {
 			DEBUG(L"Unable to match the screen size values of the client");
+			return false;
+		}
+		const BYTE positionCode[] = { 0x8B, 0x44, 0x24, 0x04, 0x8B, 0x94, 0x81, 0x20, 0x01, 0x00, 0x00 };
+		const BYTE positionTextCode[] = { 0x55, 0x8B, 0xEC, 0x83, 0x7D, 0x08, 0x06 };
+		if (memcmp((void*)0x004A693C, positionCode, sizeof(positionCode)) != 0 ||
+			memcmp((void*)0x004A696C, positionTextCode, sizeof(positionTextCode)) != 0) {
 			return false;
 		}
 		if (!UnprotectScreenValues() || !PatchSpecialFields() || !RedirectOrigins()) {
@@ -827,10 +897,14 @@ namespace Resolution {
 		SADDR(&_CUIStatusBar__ctor, 0x008E090C);
 		SADDR(&_CWnd__CreateWnd, 0x009FA403);
 		SADDR(&_CSlideNotice__SetText, 0x007E32E7);
+		SADDR(&_CConfig__GetUIWndPos, 0x004A693C);
+		SADDR(&_CConfig__GetUIWndPosText, 0x004A696C);
 		return SHOOK(true, &_set_stage, set_stage_Hook) &&
 			SHOOK(true, &_CUIStatusBar__ctor, CUIStatusBar__ctor_Hook) &&
 			SHOOK(true, &_CWnd__CreateWnd, CWnd__CreateWnd_Hook) &&
 			SHOOK(true, &_CSlideNotice__SetText, CSlideNotice__SetText_Hook) &&
+			SHOOK(true, &_CConfig__GetUIWndPos, CConfig__GetUIWndPos_Hook) &&
+			SHOOK(true, &_CConfig__GetUIWndPosText, CConfig__GetUIWndPosText_Hook) &&
 			SHOOK(true, &_CWvsApp__CallUpdate, CWvsApp__CallUpdate_Hook) &&
 			SHOOK(true, &_CWndMan__TranslateMessage, CWndMan__TranslateMessage_Hook) &&
 			SHOOK(true, &_CInputSystem__SetCursorPos, CInputSystem__SetCursorPos_Hook) &&
