@@ -4,6 +4,7 @@
 #include "Resolution.h"
 #include "UiScale.h"
 
+#include "Resources/Config.h"
 #include "Resources/ResolutionTable.h"
 
 #include <windowsx.h>
@@ -96,6 +97,11 @@ namespace {
 		return { size.name, size.width / scale, size.height / scale, 1 };
 	}
 
+	// The area for windows
+	ScreenSize GetWindowArea(const ScreenSize& size, int scale) {
+		return GetUiSize(size, Config::IsScaleWindows ? scale : 1);
+	}
+
 	template <typename T>
 	T& Field(void* pObject, size_t offset) {
 		return *reinterpret_cast<T*>((BYTE*)pObject + offset);
@@ -119,6 +125,15 @@ namespace {
 		{ 0x0085664D, 0x00856F23 },
 		{ 0x008B13DB, 0x008B17A5 },
 		{ 0x008EFA15, 0x008EFCB6 },
+	};
+	// Values that belong to the map or the whole screen: fades, limited view, mouse cursor, weather, camera and
+	// screenshots. Everything else is placed on the origin of the windows
+	const DWORD kMapValues[][2] = {
+		{ 0x00437647, 0x00437782 },
+		{ 0x0057DB4C, 0x0057E4D8 },
+		{ 0x005CEE56, 0x005CFB90 },
+		{ 0x0066F214, 0x00670F21 },
+		{ 0x0074E132, 0x0074E245 },
 	};
 	// The limits of tooltips and of the IME window of a text box, only while one that belongs to them is placed
 	const DWORD kUiLimits[][2] = {
@@ -192,14 +207,16 @@ namespace {
 		// Another patch on the same page may have restored its protection
 		UnprotectScreenValues();
 		for (const ScreenValue& value : kScreenValues) {
-			const int scale = IsInRange(value.address, kUiValues) ? nScale : 1;
+			const bool bUi = Config::IsScaleWindows ? !IsInRange(value.address, kMapValues) : IsInRange(value.address, kUiValues);
+			const int scale = bUi ? nScale : 1;
 			*(int*)value.address = GetScreenValue(value, width / scale, height / scale);
 		}
 		*(int*)kCameraBottom -= kBarHeight * (nScale - 1);
 		FlushInstructionCache(GetCurrentProcess(), nullptr, 0);
-		gDialogCenterX = width / 2;
-		gNpcDialogCenterX = width / 2;
-		gNpcDialogCenterY = height / 2;
+		const ScreenSize area = GetWindowArea(*pCurrent, nScale);
+		gDialogCenterX = area.width / 2;
+		gNpcDialogCenterX = area.width / 2;
+		gNpcDialogCenterY = area.height / 2;
 		dCenterX = width / 2.0;
 		dCenterY = height / 2.0;
 		nHoleY = height / 2 - 190;
@@ -338,16 +355,82 @@ namespace {
 		}
 	}
 
+	// A vector that hangs on the center of the screen
+	void* CreateOrigin() {
+		void* pCenter = nullptr;
+		void* pVector = nullptr;
+		IWzGr2D__Getcenter(gGr2D, &pCenter);
+		PcCreateObject_Vector2D(L"Shape2D#Vector2D", &pVector, nullptr);
+		if (pCenter == nullptr || pVector == nullptr) {
+			return nullptr;
+		}
+		Vector::SetOrigin(pVector, pCenter);
+		((IUnknown*)pCenter)->Release();
+		return pVector;
+	}
+
+	// The buff icons hang on the center of the screen, which also is the camera. Windows and icons are larger, the camera
+	// isn't, so the icons get their own center. The weather is the opposite: it belongs to the map, but hangs on the
+	// origin of the windows. Both are kept for the whole session
+	static void* pUiCenter = nullptr;
+	static void* pScreenOrigin = nullptr;
+
+	void ResetOrigins() {
+		if (pUiCenter != nullptr && pScreenOrigin != nullptr) {
+			const ScreenSize area = GetWindowArea(*pCurrent, nScale);
+			Vector::RelMove(pUiCenter, (area.width - pCurrent->width) / 2, (area.height - pCurrent->height) / 2);
+			Vector::RelMove(pScreenOrigin, -pCurrent->width / 2, -pCurrent->height / 2);
+		}
+	}
+
+	void CreateOrigins() {
+		void* pOrgWindow = gWndMan == nullptr ? nullptr : Field<void*>(gWndMan, kOrgWindowOffset);
+		if (pUiCenter != nullptr || pOrgWindow == nullptr) {
+			return;
+		}
+		pUiCenter = CreateOrigin();
+		pScreenOrigin = CreateOrigin();
+		ResetOrigins();
+		if (Config::IsScaleWindows) {
+			((IUnknown*)pOrgWindow)->AddRef(); // It is compared by its address, so it must never be freed
+			Gr2D::AddScaledOrigin(pOrgWindow);
+			Gr2D::AddScaledOrigin(pUiCenter);
+		}
+	}
+
+	void** GetOrigin(void* pVector, void** ppResult) {
+		((IUnknown*)pVector)->AddRef();
+		*ppResult = pVector;
+		return ppResult;
+	}
+
+	// TMS113 the getter of CWndMan for the origin of the windows, adds a reference
+	static auto CWndMan__GetOrgWindow = reinterpret_cast<void** (__thiscall*)(void* ecx, void** ppOrgWindow)>(0x0048E3BD);
+	void** __fastcall GetBuffOrigin(void* ecx, void* edx, void** ppResult) {
+		return pUiCenter != nullptr ? GetOrigin(pUiCenter, ppResult) : IWzGr2D__Getcenter(ecx, ppResult);
+	}
+	void** __fastcall GetWeatherOrigin(void* ecx, void* edx, void** ppResult) {
+		return pScreenOrigin != nullptr ? GetOrigin(pScreenOrigin, ppResult) : CWndMan__GetOrgWindow(ecx, ppResult);
+	}
+
+	bool RedirectCall(DWORD address, void* pOld, void* pNew) {
+		if (*(const BYTE*)address != 0xE8 || *(const DWORD*)(address + 1) != (DWORD)pOld - (address + 5)) {
+			return false;
+		}
+		return WriteCode(address + 1, (DWORD)pNew - (address + 5));
+	}
+
+	bool RedirectOrigins() {
+		return RedirectCall(0x007B7BED, IWzGr2D__Getcenter, GetBuffOrigin) && RedirectCall(0x007B7E98, IWzGr2D__Getcenter, GetBuffOrigin) &&
+			RedirectCall(0x00670074, CWndMan__GetOrgWindow, GetWeatherOrigin) && RedirectCall(0x006701C4, CWndMan__GetOrgWindow, GetWeatherOrigin);
+	}
+
 	void AttachStatusBar(void* pStatusBar) {
 		if (pBarOrigin == nullptr) {
-			void* pCenter = nullptr;
-			IWzGr2D__Getcenter(gGr2D, &pCenter);
-			PcCreateObject_Vector2D(L"Shape2D#Vector2D", &pBarOrigin, nullptr);
-			if (pCenter == nullptr || pBarOrigin == nullptr) {
+			pBarOrigin = CreateOrigin();
+			if (pBarOrigin == nullptr) {
 				return;
 			}
-			Vector::SetOrigin(pBarOrigin, pCenter);
-			((IUnknown*)pCenter)->Release();
 			ResetBarOrigin();
 			Gr2D::AddScaledOrigin(pBarOrigin);
 		}
@@ -389,12 +472,13 @@ namespace {
 	// TMS113 void __thiscall CWnd::CreateWnd(void *this, int l, int t, int w, int h, int z, int bScreenCoord, void *pData, int bSetFocus)
 	static void(__thiscall* _CWnd__CreateWnd)(void* ecx, int l, int t, int w, int h, int z, int bScreenCoord, void* pData, int bSetFocus) = nullptr;
 	void __fastcall CWnd__CreateWnd_Hook(void* ecx, void* edx, int l, int t, int w, int h, int z, int bScreenCoord, void* pData, int bSetFocus) {
+		const ScreenSize area = GetWindowArea(*pCurrent, nScale);
 		for (const FixedWindow& window : kFixedWindows) {
 			if (w == window.width && h == window.height && t == window.top && (l == window.left || window.left < 0)) {
 				if (window.left >= 0) {
-					l += (pCurrent->width - kScreenSizes[0].width) / 2;
+					l += (area.width - kScreenSizes[0].width) / 2;
 				}
-				t += (pCurrent->height - kScreenSizes[0].height) / 2;
+				t += (area.height - kScreenSizes[0].height) / 2;
 				break;
 			}
 		}
@@ -449,7 +533,7 @@ namespace {
 	}
 
 	void ResizeSlideNotice() {
-		if (gSlideNotice == nullptr || pNoticeText == nullptr || Field<int>(gSlideNotice, kWndWidthOffset) == pCurrent->width) {
+		if (gSlideNotice == nullptr || pNoticeText == nullptr || Field<int>(gSlideNotice, kWndWidthOffset) == GetWindowArea(*pCurrent, nScale).width) {
 			return;
 		}
 		// The same calls as the client, the destructor clears the pointer
@@ -528,13 +612,15 @@ namespace {
 				}
 			}
 		});
+		const ScreenSize oldArea = GetWindowArea(from, nFieldScale);
+		const ScreenSize area = GetWindowArea(to, nScale);
 		if (gConfig != nullptr) {
 			// Closed windows. The client opens them at the saved position without a check
 			for (int i = 0; i < kSavedCount; i++) {
 				int& x = Field<int>(gConfig, kSavedXOffset + i * sizeof(int));
 				int& y = Field<int>(gConfig, kSavedYOffset + i * sizeof(int));
-				x = min(x, to.width - 20);
-				y = min(y, to.height - 20);
+				x = min(x, area.width - 20);
+				y = min(y, area.height - 20);
 			}
 		}
 		if (gWvsContext != nullptr) {
@@ -543,7 +629,7 @@ namespace {
 				int x = 0;
 				int y = 0;
 				if (pLayer != nullptr && Vector::GetRelPos(pLayer, x, y)) {
-					Vector::RelMove(pLayer, x + to.width - from.width, y);
+					Vector::RelMove(pLayer, x + area.width - oldArea.width, y);
 				}
 			}
 		}
@@ -655,6 +741,7 @@ namespace {
 		Field<int>(gWndMan, kWndWidthOffset) = size.width;
 		Field<int>(gWndMan, kWndHeightOffset) = size.height;
 		ResetOrgWindow();
+		ResetOrigins();
 		ResetBarOrigin();
 		QuickSlot::AdjustPosition(gStatusBar);
 		RefreshWindows();
@@ -688,6 +775,9 @@ namespace {
 			bPending = false;
 			if (gGr2D != nullptr && UiScale::IsHooked()) {
 				Gr2D::HookScale(gGr2D); // Before the first window, so that every one of them is known
+			}
+			if (gGr2D != nullptr) {
+				CreateOrigins();
 			}
 			// The artwork of login, cash shop and auction is made for 800x600
 			if (!(IsKindOf(pStage, kFieldRTTI) ? SetFieldScreenSize(kScreenSizes[nIndex]) : SetScreenSize(kScreenSizes[0]))) {
@@ -726,7 +816,7 @@ namespace Resolution {
 			DEBUG(L"Unable to match the screen size values of the client");
 			return false;
 		}
-		if (!UnprotectScreenValues() || !PatchSpecialFields()) {
+		if (!UnprotectScreenValues() || !PatchSpecialFields() || !RedirectOrigins()) {
 			return false;
 		}
 		SADDR(&_set_stage, 0x0077CE89);
@@ -780,8 +870,20 @@ namespace Resolution {
 		return pCurrent->height / nScale;
 	}
 
+	bool IsWindowsScaled() {
+		return Config::IsScaleWindows && nScale > 1;
+	}
+
+	int GetWindowAreaWidth() {
+		return GetWindowArea(*pCurrent, nScale).width;
+	}
+
+	int GetWindowAreaHeight() {
+		return GetWindowArea(*pCurrent, nScale).height;
+	}
+
 	void SetUiLimits(bool bUi) {
-		const int scale = bUi ? nScale : 1;
+		const int scale = bUi || Config::IsScaleWindows ? nScale : 1;
 		for (const ScreenValue& value : kScreenValues) {
 			if (IsInRange(value.address, kUiLimits)) {
 				*(int*)value.address = GetScreenValue(value, pCurrent->width / scale, pCurrent->height / scale);

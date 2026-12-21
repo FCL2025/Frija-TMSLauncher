@@ -49,6 +49,9 @@ namespace Config {
 	// Resolution
 	// Add a resolution combo box to the system option window, TMS113 only. Needs UI2.wz
 	const bool IsChangeResolution = true;
+	// UiScale
+	// Double the size of all windows at 2K and 4K, TMS113 only. If false, only the status bar and what belongs to it is larger
+	const bool IsScaleWindows = true;
 	// SkillEffect
 	// Add the opacity of skill effects to the system option window, TMS113 only. Needs IsChangeResolution
 	const bool IsChangeSkillEffect = true;

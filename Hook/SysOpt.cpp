@@ -222,7 +222,7 @@ namespace {
 		Field<int>(ecx, kBackgroundOriginOffset + sizeof(int)) = 0;
 		const int width = IWzCanvas__get_width(pCanvas);
 		const int height = IWzCanvas__get_height(pCanvas);
-		CWnd__CreateWnd(ecx, (Resolution::GetWidth() - width) / 2, (Resolution::GetHeight() - height) / 2,
+		CWnd__CreateWnd(ecx, (Resolution::GetWindowAreaWidth() - width) / 2, (Resolution::GetWindowAreaHeight() - height) / 2,
 			width, height, 10, bScreenCoord, pData, TRUE);
 	}
 

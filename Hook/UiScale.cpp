@@ -40,6 +40,7 @@ namespace {
 
 	static bool bHooked = false;
 	static bool bUiInput = false;
+	static POINT screenCursor = {}; // The last one, not converted
 
 	template <typename T>
 	T& Field(void* pObject, size_t offset) {
@@ -65,21 +66,31 @@ namespace {
 		return Resolution::GetScale() > 1 && Gr2D::IsLayerScaled(Field<void*>(pWnd, kWndLayerOffset));
 	}
 
-	// Controls belong to a window, a stage has no position
-	bool IsHandlerScaled(void* pHandler) {
-		while (pHandler != nullptr && Resolution::GetScale() > 1) {
+	enum HandlerKind {
+		kNoWindow, // The map, also through CWndMan. It has no position
+		kNormalWindow,
+		kScaledWindow,
+	};
+
+	// Controls belong to a window
+	HandlerKind GetHandlerKind(void* pHandler) {
+		while (pHandler != nullptr && pHandler != (BYTE*)gWndMan + kMsgHandlerOffset) {
 			void* pObject = (BYTE*)pHandler - kMsgHandlerOffset;
 			const DWORD dwGetAbsLeft = Method<DWORD>(pHandler, kGetAbsLeftIndex);
 			if (dwGetAbsLeft == kWndGetAbsLeft) {
-				return IsWindowScaled(pObject);
+				return IsWindowScaled(pObject) ? kScaledWindow : kNormalWindow;
 			}
 			if (dwGetAbsLeft != kCtrlGetAbsLeft) {
-				return false;
+				return kNoWindow;
 			}
 			void* pParent = Field<void*>(pObject, kCtrlParentOffset);
 			pHandler = pParent == nullptr ? nullptr : (BYTE*)pParent + kMsgHandlerOffset;
 		}
-		return false;
+		return kNoWindow;
+	}
+
+	bool IsHandlerScaled(void* pHandler) {
+		return Resolution::GetScale() > 1 && GetHandlerKind(pHandler) == kScaledWindow;
 	}
 
 	int GetAbsLeft(void* pHandler) {
@@ -119,13 +130,48 @@ namespace {
 	int LimitScope::nDepth = 0;
 
 #pragma region Mouse
+	// TMS113 void __thiscall CWndMan::GetCursorPos(void *this, POINT *pPoint, int bAddOrigin). With the origin it is a position in the
+	// map. Without it, the client only compares it with windows and places windows at it, so it is in their size
+	static void(__thiscall* _CWndMan__GetCursorPos)(void* ecx, POINT* pPoint, int bAddOrigin) = nullptr;
+	void __fastcall CWndMan__GetCursorPos_Hook(void* ecx, void* edx, POINT* pPoint, int bAddOrigin) {
+		_CWndMan__GetCursorPos(ecx, pPoint, bAddOrigin);
+		if (!bAddOrigin) {
+			screenCursor = *pPoint;
+			if (Resolution::IsWindowsScaled()) {
+				*pPoint = ToUi(*pPoint);
+			}
+		}
+	}
+
+	// TMS113 void __thiscall CWndMan::SetCursorPos(void *this, int x, int y, int bSubtractOrigin)
+	static void(__thiscall* _CWndMan__SetCursorPos)(void* ecx, int x, int y, int bSubtractOrigin) = nullptr;
+	void __fastcall CWndMan__SetCursorPos_Hook(void* ecx, void* edx, int x, int y, int bSubtractOrigin) {
+		if (!bSubtractOrigin && Resolution::IsWindowsScaled()) {
+			x *= Resolution::GetScale();
+			y *= Resolution::GetScale();
+		}
+		_CWndMan__SetCursorPos(ecx, x, y, bSubtractOrigin);
+	}
+
+	// TMS113 int __thiscall CInputSystem::GetCursorPos(void *this, POINT *pPoint). One window places its tooltip with it
+	static auto CInputSystem__GetCursorPos = reinterpret_cast<int(__thiscall*)(void* ecx, POINT* pPoint)>(0x005CF2AE);
+	const DWORD kInputCall = 0x007F7B93;
+	int __fastcall CInputSystem__GetCursorPos_Window(void* ecx, void* edx, POINT* pPoint) {
+		const int ret = CInputSystem__GetCursorPos(ecx, pPoint);
+		if (Resolution::IsWindowsScaled()) {
+			*pPoint = ToUi(*pPoint);
+		}
+		return ret;
+	}
+
 	// TMS113 IUIMsgHandler* __thiscall CWndMan::GetHandlerFromPoint(void *this, int x, int y)
 	static void* (__thiscall* _CWndMan__GetHandlerFromPoint)(void* ecx, int x, int y) = nullptr;
 	void* __fastcall CWndMan__GetHandlerFromPoint_Hook(void* ecx, void* edx, int x, int y) {
 		if (Resolution::GetScale() == 1) {
 			return _CWndMan__GetHandlerFromPoint(ecx, x, y);
 		}
-		const POINT screen = { x, y };
+		// Every caller has just asked for the cursor
+		const POINT screen = Resolution::IsWindowsScaled() ? screenCursor : POINT{ x, y };
 		const POINT ui = ToUi(screen);
 		if (Field<int>(ecx, kCaptureCountOffset) != 0) {
 			void* pCapture = *Field<void**>(ecx, kCaptureTailOffset);
@@ -158,15 +204,16 @@ namespace {
 		return nullptr;
 	}
 
-	// In CWndMan::ProcessMouse, the position in the window that gets the message. The cursor itself stays a screen
-	// position, because windows and icons that are dragged follow its movement
+	// In CWndMan::ProcessMouse, the position in the window that gets the message. The cursor of CWndMan is in the size of
+	// normal windows, because windows and icons that are dragged follow its movement
 	const DWORD kPositionCode = 0x009FF159;
 	const DWORD kPositionEnd = 0x009FF174;
 	void __cdecl GetPosition(void* pHandler, int x, int y, POINT* pPosition) {
 		POINT point = { x, y };
-		bUiInput = IsHandlerScaled(pHandler);
-		if (bUiInput) {
-			point = ToUi(point);
+		const HandlerKind kind = Resolution::GetScale() == 1 ? kNoWindow : GetHandlerKind(pHandler);
+		bUiInput = kind == kScaledWindow;
+		if (kind != kNoWindow) {
+			point = bUiInput ? ToUi(screenCursor) : screenCursor;
 		}
 		pPosition->x = point.x - GetAbsLeft(pHandler);
 		pPosition->y = point.y - GetAbsTop(pHandler);
@@ -179,13 +226,11 @@ namespace {
 		return _CWndMan__ProcessMouse(ecx, msg, wParam, lParam);
 	}
 
-	// TMS113 void __thiscall CWndMan::GetCursorPos(void *this, POINT *pPoint, int bAddOrigin)
-	static auto CWndMan__GetCursorPos = reinterpret_cast<void(__thiscall*)(void* ecx, POINT* pPoint, int bAddOrigin)>(0x009FE7B7);
 	// Calls that compare the cursor with the position of their own object: a scroll bar that is held, and the tooltips of the status bar
 	const DWORD kScrollBarCalls[] = { 0x004E4BF6, 0x004E56A3 };
 	const DWORD kStatusBarCall = 0x008EF7F8;
 	void __cdecl GetCursorPos_Object(void* pObject, POINT* pPoint, int bAddOrigin) {
-		CWndMan__GetCursorPos(gWndMan, pPoint, bAddOrigin);
+		_CWndMan__GetCursorPos(gWndMan, pPoint, bAddOrigin);
 		if (IsHandlerScaled((BYTE*)pObject + kMsgHandlerOffset)) {
 			*pPoint = ToUi(*pPoint);
 		}
@@ -222,6 +267,10 @@ namespace {
 	// window before and on the screen afterwards. It isn't scaled, but it must be under the cursor
 	static void(__thiscall* _CWndMan__BeginDragDrop)(void* ecx, void* pContainer, void* pObject) = nullptr;
 	void __fastcall CWndMan__BeginDragDrop_Hook(void* ecx, void* edx, void* pContainer, void* pObject) {
+		if (Resolution::IsWindowsScaled()) {
+			_CWndMan__BeginDragDrop(ecx, pContainer, pObject); // The cursor, the window and the icon have the same size
+			return;
+		}
 		const bool bUiContainer = IsHandlerScaled(pContainer);
 		void* pLayer = pObject == nullptr ? nullptr : Field<void*>(pObject, kDraggableLayerOffset);
 		const bool bUiLayer = Resolution::GetScale() > 1 && Gr2D::IsLayerScaled(pLayer);
@@ -356,6 +405,9 @@ namespace {
 		const Code kCodes[] = {
 			{ kPositionCode, 27, { 0x8B, 0x06, 0x8B, 0xCE, 0xFF, 0x50, 0x2C, 0x2B, 0xF8, 0x8B, 0x06, 0x8B, 0xCE, 0x89, 0x7D, 0xEC,
 				0xFF, 0x50, 0x30, 0x8B, 0x4D, 0xD8, 0x2B, 0xC8, 0x89, 0x4D, 0xF0 } },
+			{ 0x009FE7B7, 8, { 0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x0D, 0xAC, 0x1A } },
+			{ 0x009FE81C, 8, { 0x55, 0x8B, 0xEC, 0x83, 0x3D, 0xAC, 0x1A, 0xBF } },
+			{ kInputCall, 5, { 0xE8, 0x16, 0x77, 0xDD, 0xFF } },
 			{ 0x009FF105, 5, { 0xB8, 0x7C, 0xB9, 0xB0, 0x00 } },
 			{ 0x009FF88C, 8, { 0x55, 0x8B, 0xEC, 0x51, 0x51, 0x83, 0x79, 0x6C } },
 			{ 0x009FEBC7, 5, { 0xB8, 0xFC, 0xB8, 0xB0, 0x00 } },
@@ -398,6 +450,8 @@ namespace UiScale {
 			DEBUG(L"Unable to match the window code of the client");
 			return false;
 		}
+		SADDR(&_CWndMan__GetCursorPos, 0x009FE7B7);
+		SADDR(&_CWndMan__SetCursorPos, 0x009FE81C);
 		SADDR(&_CWndMan__ProcessMouse, 0x009FF105);
 		SADDR(&_CWndMan__GetHandlerFromPoint, 0x009FF88C);
 		SADDR(&_CWndMan__BeginDragDrop, 0x009FEBC7);
@@ -408,7 +462,9 @@ namespace UiScale {
 		SADDR(&_CUIFade__CreateUIFade, 0x0052E7DA);
 		SADDR(&_CUIScreenMsg__MoveUp, 0x008B1510);
 		SADDR(&_CCtrlEdit__CreateIMECandWnd, 0x004D9169);
-		bHooked = SHOOK(true, &_CWndMan__ProcessMouse, CWndMan__ProcessMouse_Hook) &&
+		bHooked = SHOOK(true, &_CWndMan__GetCursorPos, CWndMan__GetCursorPos_Hook) &&
+			SHOOK(true, &_CWndMan__SetCursorPos, CWndMan__SetCursorPos_Hook) &&
+			SHOOK(true, &_CWndMan__ProcessMouse, CWndMan__ProcessMouse_Hook) &&
 			SHOOK(true, &_CWndMan__GetHandlerFromPoint, CWndMan__GetHandlerFromPoint_Hook) &&
 			SHOOK(true, &_CWndMan__BeginDragDrop, CWndMan__BeginDragDrop_Hook) &&
 			SHOOK(true, &_CUIStatusBar__Update, CUIStatusBar__Update_Hook) &&
@@ -421,7 +477,8 @@ namespace UiScale {
 			WritePositionCode() &&
 			WriteCall(kScrollBarCalls[0], ScrollBarCursorPos) &&
 			WriteCall(kScrollBarCalls[1], ScrollBarCursorPos) &&
-			WriteCall(kStatusBarCall, StatusBarCursorPos);
+			WriteCall(kStatusBarCall, StatusBarCursorPos) &&
+			WriteCall(kInputCall, CInputSystem__GetCursorPos_Window);
 		return bHooked;
 	}
 

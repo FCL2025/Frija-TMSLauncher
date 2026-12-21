@@ -18,6 +18,11 @@ namespace Resolution {
 	int GetUiHeight();
 	// The client keeps tooltips and the IME window inside of the screen, or of the UI size
 	void SetUiLimits(bool bUi);
+	// Whether windows are as large as the status bar
+	bool IsWindowsScaled();
+	// The screen in the coordinates of a normal window
+	int GetWindowAreaWidth();
+	int GetWindowAreaHeight();
 
 	// Takes effect at the next frame
 	void Select(int index);
