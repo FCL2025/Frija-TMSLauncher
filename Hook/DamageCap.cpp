@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "CashShop.h"
 #include "DamageCap.h"
 #include "DamageSkin.h"
 #include "ErrorLog.h"
@@ -19,7 +20,7 @@ namespace {
 	const __int64 kMaxCap = 999999999999999;
 
 	// DAMAGE_CAP in send.ini of Frija-v113: the cap as a 64-bit value. The client ignores unknown packets.
-	// This hook also receives DAMAGE_SKIN and CLIENT_OPTIONS, so those depend on it as well
+	// This hook also receives DAMAGE_SKIN, CLIENT_OPTIONS and CS_ITEM_ROWS, so those depend on it as well
 	const WORD kCapOpcode = 0x7D01;
 	const size_t kPacketBufferOffset = 0x8; // CInPacket
 	const size_t kPacketLengthOffset = 0xC;
@@ -244,6 +245,10 @@ namespace {
 			}
 			if (nOpcode == ServerOptions::kOpcode && dwSize >= ServerOptions::kSize) {
 				ServerOptions::OnPacket(pData);
+				return;
+			}
+			if (nOpcode == CashShop::kOpcode && dwSize >= CashShop::kSize) {
+				CashShop::OnPacket(pData, dwSize);
 				return;
 			}
 		}
