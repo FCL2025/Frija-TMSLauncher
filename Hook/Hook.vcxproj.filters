@@ -75,6 +75,12 @@
     <ClInclude Include="Chair.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ChatBalloon.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="NameTag.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="ItemPath.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -222,6 +228,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Chair.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ChatBalloon.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="NameTag.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="ItemPath.cpp">

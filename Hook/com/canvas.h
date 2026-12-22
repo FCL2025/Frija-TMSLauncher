@@ -147,7 +147,7 @@ DECLARE_INTERFACE_IID_(IWzCanvas, IWzSerialize, "7600dc6c-9328-4bff-9624-5b0f5c0
 	STDMETHOD(put_cy)(THIS_ int) PURE;
 	STDMETHOD(raw_SetClipRect)(THIS_ int, int, int, int, tagVARIANT, tagVARIANT*) PURE;
 	STDMETHOD(raw_Copy)(THIS_ int, int, IWzCanvas*, tagVARIANT) PURE;
-	STDMETHOD(raw_CopyEx)(THIS_ int, int, IWzCanvas * CANVAS_ALPHATYPE, int, int, int, int, int, int, tagVARIANT) PURE;
+	STDMETHOD(raw_CopyEx)(THIS_ int, int, IWzCanvas * pSource, CANVAS_ALPHATYPE nAlpha, int nWidth, int nHeight, int nSrcLeft, int nSrcTop, int nSrcWidth, int nSrcHeight, tagVARIANT vAdjust) PURE;
 	STDMETHOD(get_pixel)(THIS_ int, int, unsigned int*) PURE;
 	STDMETHOD(raw_DrawRectangle)(THIS_ int nLeft, int nTop, unsigned int uWidth, unsigned int uHeight, unsigned int uColor) PURE;
 	STDMETHOD(raw_DrawLine)(THIS_ int x1, int y1, int x2, int y2, unsigned int uColor, tagVARIANT nWidth) PURE;

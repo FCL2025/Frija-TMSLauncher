@@ -135,6 +135,8 @@
     <ClInclude Include="DamageNumber.h" />
     <ClInclude Include="DoubleJump.h" />
     <ClInclude Include="Chair.h" />
+    <ClInclude Include="ChatBalloon.h" />
+    <ClInclude Include="NameTag.h" />
     <ClInclude Include="ItemPath.h" />
     <ClInclude Include="HighAddress.h" />
     <ClInclude Include="MeleeSwing.h" />
@@ -182,6 +184,8 @@
     <ClCompile Include="DamageNumber.cpp" />
     <ClCompile Include="DoubleJump.cpp" />
     <ClCompile Include="Chair.cpp" />
+    <ClCompile Include="ChatBalloon.cpp" />
+    <ClCompile Include="NameTag.cpp" />
     <ClCompile Include="ItemPath.cpp" />
     <ClCompile Include="HighAddress.cpp" />
     <ClCompile Include="MeleeSwing.cpp" />

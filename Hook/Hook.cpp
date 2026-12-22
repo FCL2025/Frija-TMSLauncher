@@ -6,6 +6,7 @@
 #include "CashGender.h"
 #include "CashShop.h"
 #include "Chair.h"
+#include "ChatBalloon.h"
 #include "DamageCap.h"
 #include "DamageNumber.h"
 #include "DamageSkin.h"
@@ -19,6 +20,7 @@
 #include "MaxHp.h"
 #include "MeleeSwing.h"
 #include "MemorySaver.h"
+#include "NameTag.h"
 #include "Network.h"
 #include "NpcDialog.h"
 #include "PointAllocation.h"
@@ -182,6 +184,13 @@ namespace {
 			// Sit on a chair
 			if (!Chair::Hook()) {
 				DEBUG(L"Unable to add the offset and riding chairs");
+			}
+			// Name tag and chat balloon rings
+			if (!NameTag::Hook()) {
+				DEBUG(L"Unable to add the name tags of newer clients");
+			}
+			if (!ChatBalloon::Hook()) {
+				DEBUG(L"Unable to correct the chat balloons of newer clients");
 			}
 			// Attack
 			if (!DamageNumber::Hook() || !DamageSkin::Hook(Config::DamageSkinID)) {
