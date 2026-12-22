@@ -81,6 +81,9 @@
     <ClInclude Include="ActionLock.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="SameSexMarriage.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="SkillEffect.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -219,6 +222,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="ActionLock.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="SameSexMarriage.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="SkillEffect.cpp">

@@ -23,6 +23,7 @@
 #include "QuickSlot.h"
 #include "ResMan.h"
 #include "Resolution.h"
+#include "SameSexMarriage.h"
 #include "ScreenShake.h"
 #include "StatWindow.h"
 #include "SysOpt.h"
@@ -188,6 +189,10 @@ namespace {
 			}
 			if (!ActionLock::Hook()) {
 				DEBUG(L"Unable to remove the action lock");
+			}
+			// Propose with an engagement ring box
+			if (!SameSexMarriage::Hook()) {
+				DEBUG(L"Unable to allow same-sex marriage");
 			}
 			// Add ability or skill points
 			if (Config::IsFastPointAllocation && !PointAllocation::RemoveInterval()) {

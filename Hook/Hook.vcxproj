@@ -139,6 +139,7 @@
     <ClInclude Include="MeleeSwing.h" />
     <ClInclude Include="MemorySaver.h" />
     <ClInclude Include="ActionLock.h" />
+    <ClInclude Include="SameSexMarriage.h" />
     <ClInclude Include="SkillEffect.h" />
     <ClInclude Include="AttackLimit.h" />
     <ClInclude Include="MaxHp.h" />
@@ -183,6 +184,7 @@
     <ClCompile Include="MeleeSwing.cpp" />
     <ClCompile Include="MemorySaver.cpp" />
     <ClCompile Include="ActionLock.cpp" />
+    <ClCompile Include="SameSexMarriage.cpp" />
     <ClCompile Include="SkillEffect.cpp" />
     <ClCompile Include="AttackLimit.cpp" />
     <ClCompile Include="MaxHp.cpp" />
