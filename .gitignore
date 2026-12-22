@@ -38,3 +38,6 @@
 Debug
 Release
 x64
+
+# Feature notes, kept on this computer only
+/docs
