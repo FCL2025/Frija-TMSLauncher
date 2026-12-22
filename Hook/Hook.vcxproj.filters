@@ -69,6 +69,9 @@
     <ClInclude Include="DoubleJump.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="Chair.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="MeleeSwing.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -198,6 +201,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="DoubleJump.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Chair.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="MeleeSwing.cpp">

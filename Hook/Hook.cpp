@@ -4,6 +4,7 @@
 #include "AttackLimit.h"
 #include "AvatarPath.h"
 #include "CashShop.h"
+#include "Chair.h"
 #include "DamageCap.h"
 #include "DamageNumber.h"
 #include "DamageSkin.h"
@@ -169,6 +170,10 @@ namespace {
 			// Jump
 			if (Config::IsDoubleJump && !DoubleJump::Hook()) {
 				DEBUG(L"Unable to hook the jump key");
+			}
+			// Sit on a chair
+			if (!Chair::Hook()) {
+				DEBUG(L"Unable to add the offset and riding chairs");
 			}
 			// Attack
 			if (!DamageNumber::Hook() || !DamageSkin::Hook(Config::DamageSkinID)) {

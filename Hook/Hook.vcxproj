@@ -132,6 +132,7 @@
     <ClInclude Include="Resolution.h" />
     <ClInclude Include="DamageNumber.h" />
     <ClInclude Include="DoubleJump.h" />
+    <ClInclude Include="Chair.h" />
     <ClInclude Include="HighAddress.h" />
     <ClInclude Include="MeleeSwing.h" />
     <ClInclude Include="MemorySaver.h" />
@@ -173,6 +174,7 @@
     <ClCompile Include="Resolution.cpp" />
     <ClCompile Include="DamageNumber.cpp" />
     <ClCompile Include="DoubleJump.cpp" />
+    <ClCompile Include="Chair.cpp" />
     <ClCompile Include="HighAddress.cpp" />
     <ClCompile Include="MeleeSwing.cpp" />
     <ClCompile Include="MemorySaver.cpp" />
