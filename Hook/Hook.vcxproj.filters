@@ -72,6 +72,9 @@
     <ClInclude Include="Chair.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ItemPath.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="MeleeSwing.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -204,6 +207,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Chair.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ItemPath.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="MeleeSwing.cpp">

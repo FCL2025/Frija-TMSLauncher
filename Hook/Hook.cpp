@@ -12,6 +12,7 @@
 #include "ErrorLog.h"
 #include "HighAddress.h"
 #include "Hook.h"
+#include "ItemPath.h"
 #include "LoginUI.h"
 #include "Logo.h"
 #include "MaxHp.h"
@@ -159,6 +160,9 @@ namespace {
 			}
 			if (!AntiCheat::RemoveRenderFrameCheck(gMapleR)) {
 				DEBUG(L"Unable to remove Render Frame Check");
+			}
+			if (!ItemPath::Hook()) {
+				DEBUG(L"Unable to find items in split images");
 			}
 			// Select character
 			if (!AvatarPath::Hook()) {

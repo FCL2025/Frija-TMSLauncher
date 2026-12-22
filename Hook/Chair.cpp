@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "Chair.h"
+#include "ItemPath.h"
 #include "ResMan.h"
 
 #include <unordered_map>
@@ -100,9 +101,10 @@ namespace {
 
 	ChairData LoadChair(int nItemID) {
 		ChairData data;
-		wchar_t sPath[64];
-		swprintf_s(sPath, L"Item/Install/%04d.img/%08d/info", nItemID / 10000, nItemID);
-		if (!ResMan::Exists(sPath)) {
+		wchar_t sItem[32];
+		swprintf_s(sItem, L"/%08d/info", nItemID);
+		const std::wstring sPath = ItemPath::FindImage(L"Item/Install", nItemID) + sItem;
+		if (!ResMan::Exists(sPath.c_str())) {
 			return data;
 		}
 		try {
