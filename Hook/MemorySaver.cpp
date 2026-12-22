@@ -192,7 +192,8 @@ namespace {
 		return true;
 	}
 
-	// The client loads it later. It stays loaded, so that is the same one
+	// The client loads it later. It stays loaded, so that is the same one.
+	// It allocates memory with a function of the client while it is loaded, so the client must be initialized
 	BYTE* LoadNameSpace() {
 		wchar_t sPath[MAX_PATH];
 		const DWORD dwLength = GetModuleFileNameW(nullptr, sPath, MAX_PATH);

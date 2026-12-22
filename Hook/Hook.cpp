@@ -40,6 +40,7 @@
 namespace {
 	static Rosemary gMapleR;
 	static bool bGetStartupInfoALoaded = false;
+	static bool bInitialized = false;
 
 	// Make sure the executable unpacks itself.
 	bool IsEXECaller(void* pReturnAddress) {
@@ -99,9 +100,6 @@ namespace {
 				DEBUG(L"Unable to remove SecurityClient");
 			}
 			// Open the wz files
-			if (Config::IsUnmapCharacter && !MemorySaver::HookFiles()) {
-				DEBUG(L"Unable to read the large WZ files from the disk");
-			}
 			// Check if base.wz exists? wz default mode or img mode
 			// Check if multiple.wz exists? wz multiple mode or wz default mode
 			if (!HookEx::Mount(gMapleR, Network::GetMapleVersion(), &Config::MapleWZKey)) {
@@ -238,6 +236,13 @@ namespace {
 			// After all patches: the client allocates almost everything later
 			if (IS_DEBUG_MODE && Config::IsHighAddressTest && !HighAddress::OccupyLow()) {
 				DEBUG(L"Unable to test high addresses");
+			}
+		}
+		// The runtime of the client calls it again right before WinMain. Its global objects exist now, but no WZ file is open yet
+		else if (bGetStartupInfoALoaded && !bInitialized && IsEXECaller(_ReturnAddress())) {
+			bInitialized = true;
+			if (Config::IsUnmapCharacter && !MemorySaver::HookFiles()) {
+				DEBUG(L"Unable to read the large WZ files from the disk");
 			}
 		}
 		_GetStartupInfoA(lpStartupInfo);
