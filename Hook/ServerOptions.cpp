@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "ActionLock.h"
+#include "CashGender.h"
 #include "DoubleJump.h"
 #include "MeleeSwing.h"
 #include "PointAllocation.h"
@@ -14,6 +15,7 @@ namespace {
 	const DWORD kPrimaryStatOnly = 1 << 3;
 	const DWORD kSameSexMarriage = 1 << 4;
 	const DWORD kNoSkillJobLimit = 1 << 5;
+	const DWORD kNoCashGenderLimit = 1 << 6;
 }
 
 namespace ServerOptions {
@@ -32,5 +34,6 @@ namespace ServerOptions {
 		if (!PointAllocation::EnableAnyJob((dwFlags & kNoSkillJobLimit) != 0)) {
 			DEBUG(L"Unable to switch the job check of the skill points");
 		}
+		CashGender::Enable((dwFlags & kNoCashGenderLimit) != 0);
 	}
 }

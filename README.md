@@ -107,6 +107,7 @@ ServerAddr=127.0.0.1
 | 攻擊後立刻操作：攻擊或被撞擊後可以馬上換裝備、換頻道、進商城 | 同上，`tms.NoActionLock`，預設關閉 |
 | 能力值只點主屬：自動配點把所有點數加到職業的主要屬性 | 同上，`tms.PrimaryStatOnly`，預設關閉 |
 | 技能自由加點：一、二、三轉的技能點數沒有用完，也可以直接加後面轉職的技能 | 同上，`tms.NoSkillJobLimit`，預設關閉 |
+| 點裝不分性別：角色可以穿另一個性別的點數裝備，商城也能購買、試穿與送禮。一般裝備仍有性別限制 | 同上，`tms.NoCashGenderLimit`，預設關閉 |
 | 傷害字型，每個玩家可以不同，彼此都看得到 | GM 輸入 `!damageskin 編號` 更換自己的字型，`0` 為原本的樣子。編號列在 [`Libs/damageskins.txt`](https://github.com/FCL2025/Frija-v113/blob/master/Libs/damageskins.txt)。玩家的客戶端需要 [`Effect2.wz`](#選用的-wz-檔) |
 | 新版的髮型與臉型，客戶端沒有圖檔的編號會改用同款的第一個顏色或預設外觀，不會閃退 | 圖檔放在 [`Character2.wz`](#選用的-wz-檔) |
 | HP 與 MP 上限 999,999 | 不用設定 |

@@ -3,6 +3,7 @@
 #include "AntiCheat.h"
 #include "AttackLimit.h"
 #include "AvatarPath.h"
+#include "CashGender.h"
 #include "CashShop.h"
 #include "Chair.h"
 #include "DamageCap.h"
@@ -190,6 +191,10 @@ namespace {
 			}
 			if (!ActionLock::Hook()) {
 				DEBUG(L"Unable to remove the action lock");
+			}
+			// Put on an equipment
+			if (!CashGender::Hook()) {
+				DEBUG(L"Unable to allow the cash equipment of the other gender");
 			}
 			// Propose with an engagement ring box
 			if (!SameSexMarriage::Hook()) {
