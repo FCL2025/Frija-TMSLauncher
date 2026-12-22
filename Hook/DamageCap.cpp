@@ -228,6 +228,7 @@ namespace {
 			const DWORD dwSize = dwLength - dwRead - sizeof(WORD); // After the opcode
 			nOpcode = *(const WORD*)pData;
 			pData += sizeof(WORD);
+			ErrorLog::OnReceive(nOpcode, dwSize);
 			// The packets of Frija-v113 that the client doesn't know. One that is too short goes to the client, which ignores it
 			if (nOpcode == kCapOpcode && dwSize >= sizeof(__int64)) {
 				const __int64 nCap = *(const __int64*)pData;

@@ -1,6 +1,7 @@
 #include "pch.h"
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#include "ErrorLog.h"
 #include "Network.h"
 
 #include "Resources/AOBList.h"
@@ -168,6 +169,11 @@ namespace {
 	// 4.CClientSocket::Connect(this,pAddr) call connect
 	// 5.Send connect key before CClientSocket::OnConnect(this,bSuccess)
 	static auto _connect = decltype(&connect)(GetProcAddress(GetModuleHandleW(L"Ws2_32.dll"), "connect"));
+	int Connect(SOCKET s, const struct sockaddr* name, int namelen) {
+		ErrorLog::OnConnecting(IP2Str(name).c_str(), ntohs(((const sockaddr_in*)name)->sin_port)); // IPv6 has the port at the same place
+		return _connect(s, name, namelen);
+	}
+
 	int WINAPI connect_Hook(SOCKET s, const struct sockaddr* name, int namelen) {
 		int res = SOCKET_ERROR;
 		sockaddr_in* addr_in = (sockaddr_in*)name;
@@ -175,7 +181,7 @@ namespace {
 		USHORT serverReturnedPort = ntohs(addr_in->sin_port);
 		if (serverReturnedPort == defaultPort) {
 			DEBUG(L"Connect to login server");
-			res = _connect(s, gLoginSockAddr, GetSockAddrLen(gLoginSockAddr));
+			res = Connect(s, gLoginSockAddr, GetSockAddrLen(gLoginSockAddr));
 		}
 		else {
 			DEBUG(L"Connect to channel server with port:" + std::to_wstring(serverReturnedPort));
@@ -190,12 +196,12 @@ namespace {
 					addr_ipv4->sin_port = addr_in->sin_port;
 				}
 				// Using launcher-side addr to connect channel server
-				res = _connect(s, gChannelSockAddr, GetSockAddrLen(gChannelSockAddr));
+				res = Connect(s, gChannelSockAddr, GetSockAddrLen(gChannelSockAddr));
 			}
 			else {
 				// Server returned public ip and channel port
 				// Using server-provided addr to connect channel server
-				res = _connect(s, name, namelen);
+				res = Connect(s, name, namelen);
 			}
 		}
 		if (connectKey.empty() || res != SOCKET_ERROR || WSAGetLastError() != WSAEWOULDBLOCK) {

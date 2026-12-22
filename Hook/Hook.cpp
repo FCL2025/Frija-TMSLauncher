@@ -113,6 +113,9 @@ namespace {
 			if (!ErrorLog::HookResources()) {
 				DEBUG(L"Unable to record the resources for the error log");
 			}
+			if (!ErrorLog::HookConnection()) {
+				DEBUG(L"Unable to record the connection for the error log");
+			}
 			if (Config::IsReleaseMemory && !MemorySaver::HookRelease()) {
 				DEBUG(L"Unable to release unused resources");
 			}

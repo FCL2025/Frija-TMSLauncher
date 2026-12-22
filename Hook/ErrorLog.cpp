@@ -42,6 +42,50 @@ namespace {
 
 	static int nPacket = -1;
 
+	// CClientSocket. OnError and OnClose throw the same code, so the reason is lost behind them
+	const DWORD kOnConnect = 0x0049BE7E;
+	const DWORD kOnError = 0x0049D123;
+	const DWORD kOnClose = 0x0049D1BF;
+	const DWORD kSendPacket = 0x0049D24F;
+	static auto CClientSocket__OnConnect = reinterpret_cast<int(__thiscall*)(void* ecx, int bSuccess)>(kOnConnect);
+	static auto CClientSocket__OnError = reinterpret_cast<void(__thiscall*)(void* ecx, int nError)>(kOnError);
+	static auto CClientSocket__OnClose = reinterpret_cast<void(__thiscall*)(void* ecx)>(kOnClose);
+	static auto CClientSocket__SendPacket = reinterpret_cast<void(__thiscall*)(void* ecx, const BYTE* pPacket)>(kSendPacket);
+
+	enum ConnectionState { kConnecting, kConnected, kFailed, kLost };
+	struct Connection {
+		char sAddress[64];
+		unsigned short uPort;
+		SYSTEMTIME time;
+		DWORD dwStart;
+		DWORD dwConnected;
+		DWORD dwEnd;
+		ConnectionState state;
+		int nError; // Of Winsock. 0 if the server closed the connection
+	};
+	const int kMaxConnections = 4;
+	static Connection connections[kMaxConnections] = {};
+	static int nConnections = 0;
+	static DWORD dwMainThreadId = 0;
+
+	// Only the opcode and the size: the content can be a password
+	struct Packet {
+		int nOpcode;
+		DWORD dwSize;
+		DWORD dwTick;
+		int nCount; // The same opcode several times in a row
+	};
+	const int kMaxPackets = 12;
+	struct PacketList {
+		Packet packets[kMaxPackets];
+		int nPackets;
+	};
+	static PacketList received = {};
+	static PacketList sent = {};
+	const int kMaxDisconnects = 5; // In one run of the client, so that a crash still has its entry
+	static int nDisconnects = 0;
+	static bool bDisconnectWritten = false; // The client throws it a second time in its main loop
+
 	struct Record {
 		SYSTEMTIME time;
 		DWORD dwTick;
@@ -110,6 +154,30 @@ namespace {
 	bool IsType(const Record& record, const char* sName) {
 		return strcmp(record.sType, sName) == 0;
 	}
+
+	void AddPacket(PacketList& list, int nOpcode, DWORD dwSize) {
+		Packet* pLast = list.nPackets > 0 ? &list.packets[(list.nPackets - 1) % kMaxPackets] : nullptr;
+		if (pLast != nullptr && pLast->nOpcode == nOpcode) {
+			pLast->dwSize = dwSize;
+			pLast->dwTick = GetTickCount();
+			pLast->nCount++;
+			return;
+		}
+		list.packets[list.nPackets++ % kMaxPackets] = { nOpcode, dwSize, GetTickCount(), 1 };
+	}
+
+	Connection* GetConnection() {
+		return nConnections > 0 ? &connections[(nConnections - 1) % kMaxConnections] : nullptr;
+	}
+
+	void EndConnection(ConnectionState state, int nError) {
+		Connection* pConnection = GetConnection();
+		if (pConnection != nullptr && pConnection->state <= kConnected) {
+			pConnection->state = state;
+			pConnection->nError = nError;
+			pConnection->dwEnd = GetTickCount();
+		}
+	}
 #pragma endregion
 
 #pragma region Write
@@ -163,6 +231,15 @@ namespace {
 		Add(nFound == 0 ? L"無\r\n" : L"\r\n");
 	}
 
+	void AddSystemMessage(DWORD dwCode) {
+		wchar_t sSystem[256];
+		DWORD dwLength = FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, dwCode, 0, sSystem, _countof(sSystem), nullptr);
+		while (dwLength > 0 && (sSystem[dwLength - 1] <= L' ' || sSystem[dwLength - 1] == L'。')) {
+			sSystem[--dwLength] = 0;
+		}
+		Add(L"%s", dwLength > 0 ? sSystem : L"不明的錯誤");
+	}
+
 	void AddMeaning(const Record& record) {
 		const bool bZException = IsType(record, ".?AVZException@@");
 		const wchar_t* sMeaning = nullptr;
@@ -177,6 +254,10 @@ namespace {
 		case 0xC00000FD: sMeaning = L"堆疊溢位"; break;
 		case 0xC0000094: sMeaning = L"整數除以 0"; break;
 		case 0xC000001D: sMeaning = L"無效的指令"; break;
+		case 0x21000001: sMeaning = L"無法連上頻道伺服器"; break;
+		case 0x21000002: sMeaning = L"與伺服器的連線中斷"; break;
+		case 0x22000001: sMeaning = L"無法連上登入伺服器"; break;
+		case 0x22000002: sMeaning = L"與登入伺服器的連線中斷"; break;
 		}
 		if (sMeaning != nullptr) {
 			Add(L"%s", sMeaning);
@@ -186,12 +267,7 @@ namespace {
 			Add(L"客戶端檢查後自行結束");
 			return;
 		}
-		wchar_t sSystem[256];
-		DWORD dwLength = FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, record.dwCode, 0, sSystem, _countof(sSystem), nullptr);
-		while (dwLength > 0 && (sSystem[dwLength - 1] <= L' ' || sSystem[dwLength - 1] == L'。')) {
-			sSystem[--dwLength] = 0;
-		}
-		Add(L"%s", dwLength > 0 ? sSystem : L"不明的錯誤");
+		AddSystemMessage(record.dwCode);
 	}
 
 	// The type without the decoration, such as _com_error
@@ -241,6 +317,72 @@ namespace {
 		AddStack(record);
 	}
 
+	void AddNetworkError(int nError) {
+		switch (nError) {
+		case 0: Add(L"伺服器關閉了連線"); return;
+		case WSAECONNRESET: Add(L"連線被伺服器強制關閉，例如伺服器結束或當掉"); break;
+		case WSAECONNABORTED: Add(L"連線被這台電腦中止，例如網路中斷、防火牆或防毒軟體"); break;
+		case WSAECONNREFUSED: Add(L"伺服器沒有開啟，或位址和埠不正確"); break;
+		case WSAETIMEDOUT: Add(L"伺服器沒有回應"); break;
+		default: AddSystemMessage(nError);
+		}
+		Add(L"（%d）", nError);
+	}
+
+	void AddSeconds(DWORD dwTime) {
+		Add(L"%u.%u 秒", dwTime / 1000, dwTime % 1000 / 100);
+	}
+
+	void AddPackets(const wchar_t* sTitle, const PacketList& list) {
+		if (list.nPackets == 0) {
+			return;
+		}
+		Add(L"%s", sTitle);
+		const DWORD dwTick = GetTickCount();
+		for (int i = max(list.nPackets - kMaxPackets, 0); i < list.nPackets; i++) {
+			const Packet& packet = list.packets[i % kMaxPackets];
+			Add(L"  0x%X，%u 位元組，", packet.nOpcode, packet.dwSize);
+			AddSeconds(dwTick - packet.dwTick);
+			Add(packet.nCount > 1 ? L"前，連續 %d 個\r\n" : L"前\r\n", packet.nCount);
+		}
+	}
+
+	void AddConnections() {
+		if (nConnections == 0) {
+			return;
+		}
+		Add(L"連線（由舊到新）：\r\n");
+		for (int i = max(nConnections - kMaxConnections, 0); i < nConnections; i++) {
+			const Connection& connection = connections[i % kMaxConnections];
+			Add(L"  %02d:%02d:%02d  %hs 埠 %d  ", connection.time.wHour, connection.time.wMinute, connection.time.wSecond, connection.sAddress, connection.uPort);
+			switch (connection.state) {
+			case kConnecting:
+				Add(L"還沒有連上");
+				break;
+			case kConnected:
+				Add(i == nConnections - 1 ? L"連線中" : L"由客戶端結束，例如切換頻道");
+				break;
+			case kFailed:
+				Add(L"連線失敗，經過 ");
+				AddSeconds(connection.dwEnd - connection.dwStart);
+				if (connection.nError != 0) {
+					Add(L"，");
+					AddNetworkError(connection.nError);
+				}
+				break;
+			case kLost:
+				Add(L"連上 ");
+				AddSeconds(connection.dwEnd - connection.dwConnected);
+				Add(L"後中斷，");
+				AddNetworkError(connection.nError);
+				break;
+			}
+			Add(L"\r\n");
+		}
+		AddPackets(L"最後收到的封包（由舊到新，send.ini）：\r\n", received);
+		AddPackets(L"最後送出的封包（由舊到新，recv.ini）：\r\n", sent);
+	}
+
 	void Begin() {
 		SYSTEMTIME time;
 		GetLocalTime(&time);
@@ -270,6 +412,7 @@ namespace {
 	}
 
 	void End() {
+		AddConnections();
 		AddMemory();
 		Add(L"\r\n");
 
@@ -351,6 +494,33 @@ namespace {
 		LeaveCriticalSection(&lock);
 	}
 
+	// The client returns to the login screen, or closes itself if it can't connect to the login server either
+	void WriteDisconnect(const Record& record) {
+		EnterCriticalSection(&lock);
+		if (!bDisconnectWritten && ++nDisconnects <= kMaxDisconnects && ++nEntries <= kMaxEntries) {
+			const Connection* pConnection = GetConnection();
+			const bool bLost = pConnection != nullptr && pConnection->state == kLost;
+			Begin();
+			Add(L"遊戲沒有當掉，但是%s\r\n", record.dwCode == 0x21000001 ? L"連不上頻道伺服器" : L"與伺服器的連線中斷了");
+			if (bLost) {
+				Add(L"原因：");
+				AddNetworkError(pConnection->nError);
+				Add(L"。詳細原因請看伺服器在同一時間的記錄\r\n");
+			}
+			Add(L"錯誤代碼：");
+			AddCode(record);
+			if (record.nOpcode >= 0) {
+				Add(L"正在處理的封包：0x%X（send.ini）\r\n", record.nOpcode);
+			}
+			if (!bLost) {
+				AddStack(record); // The client itself has decided it, such as after a refused change of the channel
+			}
+			End();
+		}
+		bDisconnectWritten = true;
+		LeaveCriticalSection(&lock);
+	}
+
 	void WriteCrash(const EXCEPTION_POINTERS* pException) {
 		EnterCriticalSection(&lock);
 		if (++nEntries <= kMaxEntries) {
@@ -427,6 +597,9 @@ namespace {
 			record.dwCode = pObject[0];
 		}
 		const bool bSilent = IsType(record, ".?AVCTerminateException@@") && record.dwCode == kSilentTermination;
+		if (IsType(record, ".?AVCDisconnectException@@")) {
+			WriteDisconnect(record);
+		}
 		LeaveCriticalSection(&lock);
 		if (bSilent) {
 			WriteMessage(nullptr);
@@ -482,6 +655,41 @@ namespace {
 		return EndRead(read, IWzProperty__GetItem(ecx, pResult, psPath));
 	}
 
+	int __fastcall CClientSocket__OnConnect_Hook(void* ecx, void* edx, int bSuccess) {
+		Connection* pConnection = GetConnection();
+		if (pConnection != nullptr && pConnection->state == kConnecting) {
+			if (bSuccess) {
+				pConnection->state = kConnected;
+				pConnection->dwConnected = GetTickCount();
+			}
+			else {
+				EndConnection(kFailed, 0);
+			}
+		}
+		return CClientSocket__OnConnect(ecx, bSuccess);
+	}
+
+	void __fastcall CClientSocket__OnError_Hook(void* ecx, void* edx, int nError) {
+		const Connection* pConnection = GetConnection();
+		EndConnection(pConnection != nullptr && pConnection->state == kConnecting ? kFailed : kLost, nError);
+		CClientSocket__OnError(ecx, nError);
+	}
+
+	void __fastcall CClientSocket__OnClose_Hook(void* ecx, void* edx) {
+		EndConnection(kLost, 0);
+		CClientSocket__OnClose(ecx);
+	}
+
+	// COutPacket: the data at 4, its length at 8. It isn't encrypted yet
+	void __fastcall CClientSocket__SendPacket_Hook(void* ecx, void* edx, const BYTE* pPacket) {
+		const BYTE* pData = *(const BYTE* const*)(pPacket + 4);
+		const DWORD dwLength = *(const DWORD*)(pPacket + 8);
+		if (pData != nullptr && dwLength >= sizeof(WORD)) {
+			AddPacket(sent, *(const WORD*)pData, dwLength - sizeof(WORD));
+		}
+		CClientSocket__SendPacket(ecx, pPacket);
+	}
+
 	// mov eax, dwHandler; call; the beginning of every function with an exception handler
 	bool IsFunction(DWORD dwAddress, DWORD dwHandler) {
 		const DWORD kProlog = 0x00A8A81C;
@@ -506,6 +714,7 @@ namespace ErrorLog {
 			return false;
 		}
 		InitializeCriticalSection(&lock);
+		dwMainThreadId = GetCurrentThreadId();
 		ULONG uGuarantee = 64 * 1024; // Enough to write the file after a stack overflow of this thread, the main thread
 		SetThreadStackGuarantee(&uGuarantee);
 		pClientFilter = _SetUnhandledExceptionFilter(OnCrash);
@@ -520,5 +729,31 @@ namespace ErrorLog {
 			return false;
 		}
 		return SHOOK(true, &IWzResMan__GetObject, IWzResMan__GetObject_Hook) && SHOOK(true, &IWzProperty__GetItem, IWzProperty__GetItem_Hook);
+	}
+
+	bool HookConnection() {
+		if (!IsFunction(kOnConnect, 0x00AAAC65) || !IsFunction(kOnError, 0x00AAAD4C) || !IsFunction(kOnClose, 0x00AAAD70) || !IsFunction(kSendPacket, 0x00AAAD84)) {
+			DEBUG(L"Unable to match the connection of the client");
+			return false;
+		}
+		return SHOOK(true, &CClientSocket__OnConnect, CClientSocket__OnConnect_Hook) && SHOOK(true, &CClientSocket__OnError, CClientSocket__OnError_Hook) &&
+			SHOOK(true, &CClientSocket__OnClose, CClientSocket__OnClose_Hook) && SHOOK(true, &CClientSocket__SendPacket, CClientSocket__SendPacket_Hook);
+	}
+
+	void OnConnecting(const char* sAddress, unsigned short uPort) {
+		if (GetCurrentThreadId() != dwMainThreadId) {
+			return; // Of a Windows library
+		}
+		Connection& connection = connections[nConnections++ % kMaxConnections];
+		connection = {};
+		strncpy_s(connection.sAddress, sAddress, _TRUNCATE);
+		connection.uPort = uPort;
+		GetLocalTime(&connection.time);
+		connection.dwStart = GetTickCount();
+		bDisconnectWritten = false;
+	}
+
+	void OnReceive(int nOpcode, DWORD dwSize) {
+		AddPacket(received, nOpcode, dwSize);
 	}
 }
