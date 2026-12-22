@@ -21,10 +21,16 @@ namespace {
 	const size_t kFootholdOffset = 0x110;
 	const size_t kCharacterDataOffset = 0x2084; // CWvsContext
 
-	// CInputSystem, the last pressed key or button of DirectInput. It is negative until the client starts to repeat it,
-	// and stays 0 while the keyboard is read from window messages
-	const size_t kLastKeyOffset = 0x928;
-	const size_t kLastButtonOffset = 0x9F0;
+	// CInputSystem, for each source of keys: the DirectInput device, whether it is in use, and the last pressed key or button.
+	// The last one is negative until the client starts to repeat it. The client never initializes it without a device,
+	// so it holds whatever was in the memory before
+	struct INPUTSOURCE {
+		size_t deviceOffset;
+		size_t activeOffset;
+		size_t lastPressedOffset;
+	};
+	const INPUTSOURCE kKeyboard = { 0x8, 0x20, 0x928 };
+	const INPUTSOURCE kJoystick = { 0x10, 0x9D0, 0x9F0 };
 
 	// TMS113 void __thiscall CUserLocal::Jump(CUserLocal *this, int bEnforced)
 	const DWORD kJump = 0x00965F0F;
@@ -148,11 +154,16 @@ namespace {
 		return result;
 	}
 
+	// The client checks the same before it repeats a key
+	bool IsDeviceRepeated(const INPUTSOURCE& source) {
+		return gInputSystem != nullptr && Field<void*>(gInputSystem, source.deviceOffset) != nullptr &&
+			Field<int>(gInputSystem, source.activeOffset) != 0 && Field<int>(gInputSystem, source.lastPressedOffset) > 0;
+	}
+
 	// Holding the key repeats it, which must not use the skill
-	template <size_t nLastPressedOffset>
+	template <const INPUTSOURCE& source>
 	void __fastcall JumpKey_Hook(void* ecx, void* edx, int bEnforced) {
-		const int nLastPressed = gInputSystem == nullptr ? 0 : Field<int>(gInputSystem, nLastPressedOffset);
-		const bool bRepeated = nLastPressed > 0 || bMessageRepeated;
+		const bool bRepeated = IsDeviceRepeated(source) || bMessageRepeated;
 		if (bRepeated || !bEnabled || !TryFlashJump(ecx)) {
 			CUserLocal__Jump(ecx, bEnforced);
 		}
@@ -190,8 +201,8 @@ namespace {
 		DWORD dwCall;
 		void(__fastcall* pHook)(void* ecx, void* edx, int bEnforced);
 	} kJumpCalls[] = {
-		{ kJumpKeyCall, JumpKey_Hook<kLastKeyOffset> },
-		{ kJumpButtonCall, JumpKey_Hook<kLastButtonOffset> },
+		{ kJumpKeyCall, JumpKey_Hook<kKeyboard> },
+		{ kJumpButtonCall, JumpKey_Hook<kJoystick> },
 	};
 
 	bool IsCallTo(DWORD dwCall, DWORD dwTarget) {
