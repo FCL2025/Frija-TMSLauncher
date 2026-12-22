@@ -62,6 +62,8 @@ namespace Config {
 	// NpcDialog
 	// The NPC dialog grows with its text up to this percentage of the screen height, TMS113 only. 0 keeps the original limit
 	const int NpcDialogHeight = 75;
+	// Pixels that one notch of the mouse wheel scrolls in the NPC dialog, a multiple of 8, TMS113 only. 0 keeps the original 8
+	const int NpcDialogWheel = 64;
 	// MemorySaver
 	// Don't map Character2.wz and the following ones into memory, TMS113 only. Leaves more addresses for everything else
 	const bool IsUnmapCharacter = true;

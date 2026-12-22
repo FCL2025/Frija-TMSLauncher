@@ -216,6 +216,9 @@ namespace {
 			if (Config::NpcDialogHeight > 0 && !NpcDialog::RaiseHeight(Config::NpcDialogHeight)) {
 				DEBUG(L"Unable to raise the height of the NPC dialog");
 			}
+			if (Config::NpcDialogWheel > 0 && !NpcDialog::HookWheel(Config::NpcDialogWheel)) {
+				DEBUG(L"Unable to change the mouse wheel in the NPC dialog");
+			}
 			// Enter cash shop
 			if (!CashShop::HookSaleInfo(gMapleR)) {
 				DEBUG(L"Unable to hook cash shop sale info");

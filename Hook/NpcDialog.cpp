@@ -33,6 +33,47 @@ namespace {
 		const int newHeight = Resolution::GetWindowAreaHeight() * nPercent / 100 - kFrameHeight;
 		return newHeight > kOldMaxTextHeight ? newHeight : kOldMaxTextHeight;
 	}
+
+	// TMS113 void __thiscall CCtrlScrollBar::DoPrevNext(CCtrlScrollBar *this, int delta)
+	const DWORD kDoPrevNext = 0x004E57FD;
+	static auto CCtrlScrollBar__DoPrevNext = reinterpret_cast<void(__thiscall*)(void* ecx, int delta)>(kDoPrevNext);
+	// The call in CCtrlScrollBar::OnMouseWheel. The arrows of the scroll bar have calls of their own
+	const DWORD kWheelCall = 0x004E566C;
+	const size_t kParentOffset = 0x24; // CCtrlWnd, the window of the scroll bar
+
+	// TMS113 void __thiscall CUtilDlgEx::OnChildNotify(CUtilDlgEx *this, unsigned int nId, unsigned int param1, unsigned int param2)
+	const DWORD kOnChildNotify = 0x009CB284;
+	const size_t kOnChildNotifyIndex = 7; // Virtual function
+	const DWORD kOnChildNotifySlot = 0x00B22EF0 + kOnChildNotifyIndex * sizeof(DWORD); // CUtilDlgEx::`vftable'
+	const DWORD kStep = 0x009CB2A8;
+	const BYTE kStepCode[] = { 0xC1, 0xE0, 0x03 }; // shl eax, 3
+	const int kStepSize = 8;
+
+	static int nWheelSteps = 1;
+
+	// Every scroll bar of the client gets here. A step can be a whole row in other windows, so they stay as they are
+	void __fastcall CCtrlScrollBar__DoPrevNext_Hook(void* ecx, void* edx, int delta) {
+		const DWORD* const* pParent = *(const DWORD* const* const*)((const BYTE*)ecx + kParentOffset);
+		if (pParent != nullptr && (*pParent)[kOnChildNotifyIndex] == kOnChildNotify) {
+			delta *= nWheelSteps;
+		}
+		CCtrlScrollBar__DoPrevNext(ecx, delta); // Stops at both ends
+	}
+
+	bool IsCallTo(DWORD dwCall, DWORD dwTarget) {
+		return *(const BYTE*)dwCall == 0xE8 && dwCall + 5 + *(const DWORD*)(dwCall + 1) == dwTarget;
+	}
+
+	bool WriteCall(DWORD dwCall, void* pTarget) {
+		DWORD dwProtect;
+		if (!VirtualProtect((void*)dwCall, 5, PAGE_EXECUTE_READWRITE, &dwProtect)) {
+			return false;
+		}
+		*(DWORD*)(dwCall + 1) = (DWORD)pTarget - (dwCall + 5);
+		VirtualProtect((void*)dwCall, 5, dwProtect, &dwProtect);
+		FlushInstructionCache(GetCurrentProcess(), (void*)dwCall, 5);
+		return true;
+	}
 }
 
 namespace NpcDialog {
@@ -44,5 +85,15 @@ namespace NpcDialog {
 		}
 		nPercent = percent;
 		return SHOOK(true, &CUtilDlgEx__GetCTHeight_Max, CUtilDlgEx__GetCTHeight_Max_Hook);
+	}
+
+	bool HookWheel(int distance) {
+		if (!IsCallTo(kWheelCall, kDoPrevNext) || *(const DWORD*)kOnChildNotifySlot != kOnChildNotify ||
+			memcmp((const void*)kStep, kStepCode, sizeof(kStepCode)) != 0) {
+			DEBUG(L"Unable to match the scroll bar of the NPC dialog");
+			return false;
+		}
+		nWheelSteps = max(1, distance / kStepSize);
+		return WriteCall(kWheelCall, CCtrlScrollBar__DoPrevNext_Hook);
 	}
 }
