@@ -53,6 +53,22 @@ namespace {
 		return nResult;
 	}
 
+	// In the function of the buttons in the skill window, after every other check.
+	// A skill of the first job (job % 100 == 0) jumps to the request at once. For the second, third and fourth job the client
+	// first compares the points of that job with the level, and shows string 0xBDA, 0xBD9 or 0xBDB if earlier points are left
+	const DWORD kJobCheck = 0x008C4294;
+	const BYTE kTestJob[] = { 0x85, 0xD2 };
+	const DWORD kJobJump = kJobCheck + sizeof(kTestJob);
+	const BYTE kJe[] = { 0x0F, 0x84, 0x07, 0x02, 0x00, 0x00 };
+	const BYTE kJmp[] = { 0x90, 0xE9, 0x07, 0x02, 0x00, 0x00 }; // Ends at the same place, so the offset is the same
+	static_assert(sizeof(kJe) == sizeof(kJmp), "The jump is replaced in place");
+	// push [ebx]; mov ecx, [ebp - 0xC]; call the function that sends the packet
+	const DWORD kAddSkillPoint = 0x008C44A3;
+	const BYTE kAddSkillPointCode[] = { 0xFF, 0x33, 0x8B, 0x4D, 0xF4, 0xE8 };
+
+	// The place matches the client, so it can be switched
+	static bool bAnyJobMatched = false;
+
 	// Nothing is changed unless every place is where it should be
 	bool CheckClient() {
 		if (memcmp((const void*)kCanSendExclRequest, kCanSendExclRequestCode, sizeof(kCanSendExclRequestCode)) != 0) {
@@ -115,5 +131,31 @@ namespace PointAllocation {
 
 	void EnablePrimaryStat(bool bEnable) {
 		bPrimaryStatOnly = bEnable;
+	}
+
+	bool HookAnyJob() {
+		if (memcmp((const void*)kJobCheck, kTestJob, sizeof(kTestJob)) != 0 ||
+			memcmp((const void*)kJobJump, kJe, sizeof(kJe)) != 0 ||
+			memcmp((const void*)kAddSkillPoint, kAddSkillPointCode, sizeof(kAddSkillPointCode)) != 0) {
+			DEBUG(L"Unable to match the job check of the skill points");
+			return false;
+		}
+		bAnyJobMatched = true;
+		return true;
+	}
+
+	// Comes from the packet handler on the main thread, the same thread that runs the code
+	bool EnableAnyJob(bool bEnable) {
+		if (!bAnyJobMatched) {
+			return !bEnable;
+		}
+		DWORD dwProtect;
+		if (!VirtualProtect((void*)kJobJump, sizeof(kJe), PAGE_EXECUTE_READWRITE, &dwProtect)) {
+			return false;
+		}
+		memcpy((void*)kJobJump, bEnable ? kJmp : kJe, sizeof(kJe));
+		VirtualProtect((void*)kJobJump, sizeof(kJe), dwProtect, &dwProtect);
+		FlushInstructionCache(GetCurrentProcess(), (void*)kJobJump, sizeof(kJe));
+		return true;
 	}
 }

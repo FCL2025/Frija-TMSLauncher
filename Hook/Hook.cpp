@@ -201,6 +201,9 @@ namespace {
 			if (!PointAllocation::HookPrimaryStat()) {
 				DEBUG(L"Unable to change the automatic point allocation");
 			}
+			if (!PointAllocation::HookAnyJob()) {
+				DEBUG(L"Unable to allow skill points for every job");
+			}
 			// Open the stat window
 			if (Config::IsWideStatDetail && !StatWindow::WidenDetail()) {
 				DEBUG(L"Unable to widen the detail window");

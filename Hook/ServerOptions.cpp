@@ -13,6 +13,7 @@ namespace {
 	const DWORD kNoActionLock = 1 << 2;
 	const DWORD kPrimaryStatOnly = 1 << 3;
 	const DWORD kSameSexMarriage = 1 << 4;
+	const DWORD kNoSkillJobLimit = 1 << 5;
 }
 
 namespace ServerOptions {
@@ -27,6 +28,9 @@ namespace ServerOptions {
 		PointAllocation::EnablePrimaryStat((dwFlags & kPrimaryStatOnly) != 0);
 		if (!SameSexMarriage::Enable((dwFlags & kSameSexMarriage) != 0)) {
 			DEBUG(L"Unable to switch same-sex marriage");
+		}
+		if (!PointAllocation::EnableAnyJob((dwFlags & kNoSkillJobLimit) != 0)) {
+			DEBUG(L"Unable to switch the job check of the skill points");
 		}
 	}
 }
