@@ -31,6 +31,9 @@ namespace Config {
 	// MaxHp
 	// HP and MP up to 999,999 instead of 30,000 on a server that sends it, TMS113 only
 	const bool IsMoreHp = true;
+	// MaxLevel
+	// Levels up to 999 instead of 255 on a server that sends them, TMS113 only
+	const bool IsHighLevel = true;
 	// Wnd
 	const bool IsMultipleClient = true;
 	// Logo

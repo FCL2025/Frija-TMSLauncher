@@ -42,6 +42,9 @@
     <ClInclude Include="MaxHp.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="MaxLevel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="NpcDialog.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -195,6 +198,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="MaxHp.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="MaxLevel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="NpcDialog.cpp">

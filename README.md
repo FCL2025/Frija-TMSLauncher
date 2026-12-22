@@ -111,6 +111,7 @@ ServerAddr=127.0.0.1
 | 傷害字型，每個玩家可以不同，彼此都看得到 | GM 輸入 `!damageskin 編號` 更換自己的字型，`0` 為原本的樣子。編號列在 [`Libs/damageskins.txt`](https://github.com/FCL2025/Frija-v113/blob/master/Libs/damageskins.txt)。玩家的客戶端需要 [`Effect2.wz`](#選用的-wz-檔) |
 | 新版的髮型與臉型，客戶端沒有圖檔的編號會改用同款的第一個顏色或預設外觀，不會閃退 | 圖檔放在 [`Character2.wz`](#選用的-wz-檔) |
 | HP 與 MP 上限 999,999 | 不用設定 |
+| 等級上限，最高 999 等 | 在管理面板的「遊戲設置」頁設定，或在 `Settings.ini` 設定 `tms.MaxLevel`，預設 200 |
 | 攻擊力與防禦力不再限制在 1999，怪物也適用 | 不用設定。傷害仍受 `tms.MaxDamage` 限制，通常要一起調高 |
 | 商城顯示所有商品，伺服器也能新增 `Commodity.img` 沒有的商品，數量不受封包大小限制 | 不用設定 |
 | 準確分辨持續傷害與反射傷害是誰造成的 | 不用設定 |

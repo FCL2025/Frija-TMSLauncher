@@ -18,6 +18,7 @@
 #include "LoginUI.h"
 #include "Logo.h"
 #include "MaxHp.h"
+#include "MaxLevel.h"
 #include "MeleeSwing.h"
 #include "MemorySaver.h"
 #include "NameTag.h"
@@ -127,6 +128,12 @@ namespace {
 			}
 			if (Config::IsMoreHp && !MaxHp::Raise()) {
 				DEBUG(L"Unable to raise the HP and MP limit");
+			}
+			if (!MaxLevel::FixExp()) {
+				DEBUG(L"Unable to fix the experience of level 200");
+			}
+			if (Config::IsHighLevel && !MaxLevel::Raise()) {
+				DEBUG(L"Unable to raise the level limit");
 			}
 			// Game window is loaded
 			if (!Wnd::FixWindowMode(gMapleR)) {
