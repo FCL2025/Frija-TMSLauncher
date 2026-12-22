@@ -1,17 +1,16 @@
 #include "pch.h"
 #include "Gr2D.h"
+#include "Preference.h"
 #include "SkillEffect.h"
 
 #include <unordered_map>
 
 namespace {
-	// Saved next to the other options of the client
-	const char* const kRegistryNames[SkillEffect::kOwnerCount] = { "soSkillEffect", "soOtherSkillEffect" };
-	const size_t kConfigKeyOffset = 0x114; // TMS113 CConfig
+	const char* const kPreferenceNames[SkillEffect::kOwnerCount] = { "SkillEffect", "OtherSkillEffect" };
+	const char* const kOldNames[SkillEffect::kOwnerCount] = { "soSkillEffect", "soOtherSkillEffect" };
 
 	// TMS113 singletons
 	void*& gGr2D = *reinterpret_cast<void**>(0x00BF66FC);
-	void*& gConfig = *reinterpret_cast<void**>(0x00BF16EC);
 	void*& gUserLocal = *reinterpret_cast<void**>(0x00BF16E8);
 
 	const size_t kCharacterIdOffset = 0xF04; // CUser
@@ -28,19 +27,12 @@ namespace {
 	}
 
 	void Load() {
-		if (bLoaded || gConfig == nullptr) {
+		if (bLoaded) {
 			return;
 		}
 		bLoaded = true;
-		HKEY hKey = Field<HKEY>(gConfig, kConfigKeyOffset);
-		for (int i = 0; hKey != nullptr && i < SkillEffect::kOwnerCount; i++) {
-			DWORD dwValue = 0;
-			DWORD dwType = 0;
-			DWORD dwSize = sizeof(dwValue);
-			if (RegQueryValueExA(hKey, kRegistryNames[i], nullptr, &dwType, (BYTE*)&dwValue, &dwSize) == ERROR_SUCCESS &&
-				dwType == REG_DWORD && dwValue <= 100) {
-				nOpacity[i] = dwValue;
-			}
+		for (int i = 0; i < SkillEffect::kOwnerCount; i++) {
+			nOpacity[i] = Preference::Load(kPreferenceNames[i], kOldNames[i], nOpacity[i], 100);
 		}
 	}
 
@@ -402,10 +394,8 @@ namespace SkillEffect {
 	}
 
 	void Save() {
-		HKEY hKey = gConfig == nullptr ? nullptr : Field<HKEY>(gConfig, kConfigKeyOffset);
 		for (int i = 0; i < kOwnerCount; i++) {
-			const DWORD dwValue = nOpacity[i];
-			if (hKey == nullptr || RegSetValueExA(hKey, kRegistryNames[i], 0, REG_DWORD, (const BYTE*)&dwValue, sizeof(dwValue)) != ERROR_SUCCESS) {
+			if (!Preference::Save(kPreferenceNames[i], nOpacity[i])) {
 				DEBUG(L"Unable to save the skill effect opacity");
 			}
 		}

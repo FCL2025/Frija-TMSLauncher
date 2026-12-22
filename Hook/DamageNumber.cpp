@@ -2,16 +2,15 @@
 #include "DamageCap.h"
 #include "DamageNumber.h"
 #include "DamageSkin.h"
+#include "Preference.h"
 
 #include <map>
 
 namespace {
-	// Saved next to the other options of the client
-	const char* const kRegistryNames[DamageNumber::kOwnerCount] = { "soDamageNumber", "soOtherDamageNumber" };
-	const size_t kConfigKeyOffset = 0x114; // TMS113 CConfig
+	const char* const kPreferenceNames[DamageNumber::kOwnerCount] = { "DamageNumber", "OtherDamageNumber" };
+	const char* const kOldNames[DamageNumber::kOwnerCount] = { "soDamageNumber", "soOtherDamageNumber" };
 
 	// TMS113 singletons
-	void*& gConfig = *reinterpret_cast<void**>(0x00BF16EC);
 	void*& gUserLocal = *reinterpret_cast<void**>(0x00BF16E8);
 	void*& gContext = *reinterpret_cast<void**>(0x00BED280);
 	void*& gSkillInfo = *reinterpret_cast<void**>(0x00BED244);
@@ -51,19 +50,12 @@ namespace {
 	}
 
 	void Load() {
-		if (bLoaded || gConfig == nullptr) {
+		if (bLoaded) {
 			return;
 		}
 		bLoaded = true;
-		HKEY hKey = Field<HKEY>(gConfig, kConfigKeyOffset);
-		for (int i = 0; hKey != nullptr && i < DamageNumber::kOwnerCount; i++) {
-			DWORD dwValue = 0;
-			DWORD dwType = 0;
-			DWORD dwSize = sizeof(dwValue);
-			if (RegQueryValueExA(hKey, kRegistryNames[i], nullptr, &dwType, (BYTE*)&dwValue, &dwSize) == ERROR_SUCCESS &&
-				dwType == REG_DWORD) {
-				bVisible[i] = dwValue != 0;
-			}
+		for (int i = 0; i < DamageNumber::kOwnerCount; i++) {
+			bVisible[i] = Preference::Load(kPreferenceNames[i], kOldNames[i], bVisible[i], 1) != 0;
 		}
 	}
 
@@ -394,10 +386,8 @@ namespace DamageNumber {
 	}
 
 	void Save() {
-		HKEY hKey = gConfig == nullptr ? nullptr : Field<HKEY>(gConfig, kConfigKeyOffset);
 		for (int i = 0; i < kOwnerCount; i++) {
-			const DWORD dwValue = bVisible[i];
-			if (hKey == nullptr || RegSetValueExA(hKey, kRegistryNames[i], 0, REG_DWORD, (const BYTE*)&dwValue, sizeof(dwValue)) != ERROR_SUCCESS) {
+			if (!Preference::Save(kPreferenceNames[i], bVisible[i])) {
 				DEBUG(L"Unable to save the damage number options");
 			}
 		}

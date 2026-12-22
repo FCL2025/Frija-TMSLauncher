@@ -162,6 +162,9 @@
     <ClInclude Include="ScreenShake.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="Preference.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="ServerOptions.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -288,6 +291,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="ScreenShake.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Preference.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="ServerOptions.cpp">
