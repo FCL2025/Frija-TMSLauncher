@@ -39,5 +39,6 @@ Debug
 Release
 x64
 
-# Feature notes, kept on this computer only
+# Development notes, kept on this computer only
 /docs
+/CLAUDE.md
