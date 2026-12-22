@@ -19,6 +19,7 @@
 #include "MeleeSwing.h"
 #include "MemorySaver.h"
 #include "Network.h"
+#include "NpcDialog.h"
 #include "PointAllocation.h"
 #include "QuickSlot.h"
 #include "ResMan.h"
@@ -210,6 +211,10 @@ namespace {
 			}
 			if (Config::IsChineseStatDetail && !StatWindow::HookNumbers()) {
 				DEBUG(L"Unable to change the numbers in the detail window");
+			}
+			// Talk to an NPC
+			if (Config::NpcDialogHeight > 0 && !NpcDialog::RaiseHeight(Config::NpcDialogHeight)) {
+				DEBUG(L"Unable to raise the height of the NPC dialog");
 			}
 			// Enter cash shop
 			if (!CashShop::HookSaleInfo(gMapleR)) {

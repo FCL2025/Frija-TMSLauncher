@@ -143,6 +143,7 @@
     <ClInclude Include="SkillEffect.h" />
     <ClInclude Include="AttackLimit.h" />
     <ClInclude Include="MaxHp.h" />
+    <ClInclude Include="NpcDialog.h" />
     <ClInclude Include="StatWindow.h" />
     <ClInclude Include="SysOpt.h" />
     <ClInclude Include="UiScale.h" />
@@ -188,6 +189,7 @@
     <ClCompile Include="SkillEffect.cpp" />
     <ClCompile Include="AttackLimit.cpp" />
     <ClCompile Include="MaxHp.cpp" />
+    <ClCompile Include="NpcDialog.cpp" />
     <ClCompile Include="StatWindow.cpp" />
     <ClCompile Include="SysOpt.cpp" />
     <ClCompile Include="UiScale.cpp" />
