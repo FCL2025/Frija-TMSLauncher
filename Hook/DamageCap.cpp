@@ -2,6 +2,7 @@
 #include "DamageCap.h"
 #include "DamageSkin.h"
 #include "ErrorLog.h"
+#include "ServerOptions.h"
 
 namespace {
 	// The client keeps the damage of a hit in a signed 32-bit value everywhere: in the attack, in every packet and on the
@@ -17,7 +18,8 @@ namespace {
 	const int kExponentShift = 5;
 	const __int64 kMaxCap = 999999999999999;
 
-	// DAMAGE_CAP in send.ini of Frija-v113: the cap as a 64-bit value. The client ignores unknown packets
+	// DAMAGE_CAP in send.ini of Frija-v113: the cap as a 64-bit value. The client ignores unknown packets.
+	// This hook also receives DAMAGE_SKIN and CLIENT_OPTIONS, so those depend on it as well
 	const WORD kCapOpcode = 0x7D01;
 	const size_t kPacketBufferOffset = 0x8; // CInPacket
 	const size_t kPacketLengthOffset = 0xC;
@@ -219,12 +221,15 @@ namespace {
 		const BYTE* pPacket = (const BYTE*)iPacket;
 		const DWORD dwLength = *(const WORD*)(pPacket + kPacketLengthOffset);
 		const DWORD dwRead = *(const DWORD*)(pPacket + kPacketReadOffset);
-		const DWORD dwSize = sizeof(WORD) + sizeof(__int64); // Both packets
 		int nOpcode = -1;
-		if (dwRead <= dwLength && dwLength - dwRead >= dwSize) {
+		if (dwRead <= dwLength && dwLength - dwRead >= sizeof(WORD)) {
 			const BYTE* pData = *(const BYTE* const*)(pPacket + kPacketBufferOffset) + dwRead;
-			if (*(const WORD*)pData == kCapOpcode) {
-				const __int64 nCap = *(const __int64*)(pData + sizeof(WORD));
+			const DWORD dwSize = dwLength - dwRead - sizeof(WORD); // After the opcode
+			nOpcode = *(const WORD*)pData;
+			pData += sizeof(WORD);
+			// The packets of Frija-v113 that the client doesn't know. One that is too short goes to the client, which ignores it
+			if (nOpcode == kCapOpcode && dwSize >= sizeof(__int64)) {
+				const __int64 nCap = *(const __int64*)pData;
 				if (nCap > 0 && nCap <= kMaxCap) {
 					nServerCap = nCap;
 					if (!SetCap(nCap)) {
@@ -233,13 +238,14 @@ namespace {
 				}
 				return;
 			}
-			if (*(const WORD*)pData == DamageSkin::kOpcode) {
-				DamageSkin::OnPacket(pData + sizeof(WORD));
+			if (nOpcode == DamageSkin::kOpcode && dwSize >= DamageSkin::kSize) {
+				DamageSkin::OnPacket(pData);
 				return;
 			}
-		}
-		if (dwRead <= dwLength && dwLength - dwRead >= sizeof(WORD)) {
-			nOpcode = *(const WORD*)(*(const BYTE* const*)(pPacket + kPacketBufferOffset) + dwRead);
+			if (nOpcode == ServerOptions::kOpcode && dwSize >= ServerOptions::kSize) {
+				ServerOptions::OnPacket(pData);
+				return;
+			}
 		}
 		ErrorLog::PacketScope scope(nOpcode);
 		_CClientSocket__ProcessPacket(ecx, iPacket);

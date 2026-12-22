@@ -172,7 +172,7 @@ namespace {
 				DEBUG(L"Unable to remove Enter Field Check");
 			}
 			// Jump
-			if (Config::IsDoubleJump && !DoubleJump::Hook()) {
+			if (!DoubleJump::Hook()) {
 				DEBUG(L"Unable to hook the jump key");
 			}
 			// Sit on a chair
@@ -183,17 +183,17 @@ namespace {
 			if (!DamageNumber::Hook() || !DamageSkin::Hook(Config::DamageSkinID)) {
 				DEBUG(L"Unable to add the damage skins");
 			}
-			if (Config::IsNoMeleeSwing && !MeleeSwing::Remove()) {
+			if (!MeleeSwing::Hook()) {
 				DEBUG(L"Unable to remove the melee swing");
 			}
-			if (Config::IsNoActionLock && !ActionLock::Remove()) {
+			if (!ActionLock::Hook()) {
 				DEBUG(L"Unable to remove the action lock");
 			}
 			// Add ability or skill points
 			if (Config::IsFastPointAllocation && !PointAllocation::RemoveInterval()) {
 				DEBUG(L"Unable to remove the interval of point allocation");
 			}
-			if (Config::IsPrimaryStatOnly && !PointAllocation::HookPrimaryStat()) {
+			if (!PointAllocation::HookPrimaryStat()) {
 				DEBUG(L"Unable to change the automatic point allocation");
 			}
 			// Open the stat window

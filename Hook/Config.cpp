@@ -70,15 +70,6 @@ namespace {
 		port = static_cast<unsigned short>(value);
 		return true;
 	}
-
-	bool ParseBool(const std::string& str, bool& value) {
-		const bool isTrue = _stricmp(str.c_str(), "true") == 0;
-		if (!isTrue && _stricmp(str.c_str(), "false") != 0) {
-			return false;
-		}
-		value = isTrue;
-		return true;
-	}
 }
 
 namespace Config {
@@ -86,10 +77,6 @@ namespace Config {
 	std::string ServerAddr = "127.0.0.1";
 	unsigned short LoginServerPort = 8484;
 	std::string WindowTitle = "Frija-v113";
-	bool IsDoubleJump = true;
-	bool IsNoMeleeSwing = false;
-	bool IsNoActionLock = false;
-	bool IsPrimaryStatOnly = false;
 
 	bool Load() {
 		std::string content;
@@ -130,26 +117,6 @@ namespace Config {
 			}
 			else if (_stricmp(key.c_str(), "WindowTitle") == 0) {
 				WindowTitle = Utf8ToAnsi(value);
-			}
-			else if (_stricmp(key.c_str(), "DoubleJump") == 0) {
-				if (!ParseBool(value, IsDoubleJump)) {
-					DEBUG(L"Invalid DoubleJump in Hook.ini");
-				}
-			}
-			else if (_stricmp(key.c_str(), "NoMeleeSwing") == 0) {
-				if (!ParseBool(value, IsNoMeleeSwing)) {
-					DEBUG(L"Invalid NoMeleeSwing in Hook.ini");
-				}
-			}
-			else if (_stricmp(key.c_str(), "NoActionLock") == 0) {
-				if (!ParseBool(value, IsNoActionLock)) {
-					DEBUG(L"Invalid NoActionLock in Hook.ini");
-				}
-			}
-			else if (_stricmp(key.c_str(), "PrimaryStatOnly") == 0) {
-				if (!ParseBool(value, IsPrimaryStatOnly)) {
-					DEBUG(L"Invalid PrimaryStatOnly in Hook.ini");
-				}
 			}
 		}
 		return true;

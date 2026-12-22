@@ -37,11 +37,14 @@ namespace {
 	const DWORD kAddRest = 0x008D7BA7;
 	const BYTE kAddRestCode[] = { 0x01, 0x44, 0xD1, 0xFC };
 
+	// Switched by the server, see ServerOptions
+	static bool bPrimaryStatOnly = false;
+
 	// The secondary stat needs nothing, so the client gives all points to the primary stat
 	int __cdecl GetAdvice_Hook(void* pStat, int bKnuckle, AP_ENTRY** paEntry) {
 		const int nResult = GetAdvice(pStat, bKnuckle, paEntry);
 		AP_ENTRY* aEntry = *paEntry;
-		if (nResult != 0 && aEntry != nullptr) {
+		if (bPrimaryStatOnly && nResult != 0 && aEntry != nullptr) {
 			const DWORD dwCount = ((const DWORD*)aEntry)[-1];
 			for (DWORD i = 0; i < dwCount; i++) {
 				aEntry[i].nPoint = 0;
@@ -108,5 +111,9 @@ namespace PointAllocation {
 		VirtualProtect(pOffset, sizeof(DWORD), dwProtect, &dwProtect);
 		FlushInstructionCache(GetCurrentProcess(), pCall, 5);
 		return true;
+	}
+
+	void EnablePrimaryStat(bool bEnable) {
+		bPrimaryStatOnly = bEnable;
 	}
 }

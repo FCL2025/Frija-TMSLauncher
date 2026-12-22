@@ -62,6 +62,8 @@ namespace {
 	const DWORD kWriteSpeed = 0x009D3734;
 	static auto WriteSpeed = reinterpret_cast<DWORD(__thiscall*)(void* ecx, double value)>(kWriteSpeed);
 
+	// Switched by the server, see ServerOptions
+	static bool bEnabled = false;
 	// The player is in the air because of a jump and hasn't used flash jump since
 	static bool bJumped = false;
 	// Flash jump is used by the jump key right now
@@ -151,7 +153,7 @@ namespace {
 	void __fastcall JumpKey_Hook(void* ecx, void* edx, int bEnforced) {
 		const int nLastPressed = gInputSystem == nullptr ? 0 : Field<int>(gInputSystem, nLastPressedOffset);
 		const bool bRepeated = nLastPressed > 0 || bMessageRepeated;
-		if (bRepeated || !TryFlashJump(ecx)) {
+		if (bRepeated || !bEnabled || !TryFlashJump(ecx)) {
 			CUserLocal__Jump(ecx, bEnforced);
 		}
 	}
@@ -257,5 +259,9 @@ namespace DoubleJump {
 			ok = ok && WriteCall(call.dwCall, call.pHook);
 		}
 		return ok;
+	}
+
+	void Enable(bool bEnable) {
+		bEnabled = bEnable;
 	}
 }

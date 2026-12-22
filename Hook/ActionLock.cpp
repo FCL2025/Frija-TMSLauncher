@@ -35,12 +35,15 @@ namespace {
 		return true;
 	}
 
-	bool WriteJump(DWORD dwAddress) {
+	// The places match the client, so they can be switched
+	static bool bMatched = false;
+
+	bool WriteJump(DWORD dwAddress, BYTE opcode) {
 		DWORD dwProtect;
 		if (!VirtualProtect((void*)dwAddress, 1, PAGE_EXECUTE_READWRITE, &dwProtect)) {
 			return false;
 		}
-		*(BYTE*)dwAddress = kJmp;
+		*(BYTE*)dwAddress = opcode;
 		VirtualProtect((void*)dwAddress, 1, dwProtect, &dwProtect);
 		FlushInstructionCache(GetCurrentProcess(), (void*)dwAddress, 1);
 		return true;
@@ -48,14 +51,23 @@ namespace {
 }
 
 namespace ActionLock {
-	bool Remove() {
+	bool Hook() {
 		if (!CheckClient()) {
 			DEBUG(L"Unable to match the action locks of the client");
 			return false;
 		}
+		bMatched = true;
+		return true;
+	}
+
+	// Comes from the packet handler on the main thread, the same thread that runs the code
+	bool Enable(bool bEnable) {
+		if (!bMatched) {
+			return !bEnable;
+		}
 		bool ok = true;
 		for (const auto& lock : kLocks) {
-			ok = WriteJump(lock.dwJump) && ok;
+			ok = WriteJump(lock.dwJump, bEnable ? kJmp : kJle) && ok;
 		}
 		return ok;
 	}

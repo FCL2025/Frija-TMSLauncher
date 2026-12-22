@@ -69,12 +69,9 @@ ServerAddr=127.0.0.1
 | `LoginServerPort` | `8484` | 登入伺服器的埠，Frija-v113 請維持預設 |
 | `AutoUpdate` | `true` | 啟動時檢查登入器有沒有新版 |
 | `WindowTitle` | `Frija-v113` | 遊戲視窗標題 |
-| `DoubleJump` | `true` | 在空中再按一次跳躍鍵就使用二段跳，角色需要學會二段跳技能 |
-| `NoMeleeSwing` | `false` | 弓、弩、拳套、火槍貼著怪物時照樣射擊與施放技能，不會變成揮打 |
-| `NoActionLock` | `false` | 攻擊或被撞擊後可以馬上換裝備、換頻道、進商城 |
-| `PrimaryStatOnly` | `false` | 自動配點把所有點數加到職業的主要屬性 |
 
-`AutoUpdate` 和後四項填 `true`（開啟）或 `false`（關閉）。
+`AutoUpdate` 填 `true`（開啟）或 `false`（關閉）。二段跳等玩法開關改由伺服器決定，見[搭配 Frija-v113 伺服器的功能](#搭配-frija-v113-伺服器的功能)。
+舊版 `Hook.ini` 裡的 `DoubleJump`、`NoMeleeSwing`、`NoActionLock` 和 `PrimaryStatOnly` 已經沒有作用，可以刪掉。
 
 ## 功能
 
@@ -84,7 +81,7 @@ ServerAddr=127.0.0.1
 
 - **畫面**：1280 寬以上時快捷鍵欄移到狀態列右側、能力值的詳細視窗用萬與億顯示、修正鏡頭偶爾亂跳
 - **能力**：命中率與迴避率不再限制在 999，迴避魔法攻擊的機率最高 80%，盜賊 95%
-- **操作**：二段跳、近戰不揮空等 `Hook.ini` 的開關，加能力值與技能點數不用再等半秒
+- **操作**：加能力值與技能點數不用再等半秒
 - **啟動**：跳過廣告與開頭動畫、移除登入畫面用不到的按鈕、可以同時開多個遊戲
 - **4GB 記憶體**：自動修改 `MapleStory.exe` 的檔頭，原檔備份成 `MapleStory.exe.2gb.bak`，需要 64 位元 Windows
 - **記憶體釋放**：每分鐘釋放一段時間沒用到的圖片與資料，`Character2.wz` 改為需要時才從硬碟讀取，減少玩久了記憶體不足而閃退
@@ -104,7 +101,11 @@ ServerAddr=127.0.0.1
 
 | 功能 | 伺服器要做的事 |
 |---|---|
-| 傷害上限，每一擊最高 999,999,999,999,999 | 在 `Settings.ini` 設定 `tms.MaxDamage`，預設 199999，存檔後自動套用 |
+| 傷害上限，每一擊最高 999,999,999,999,999 | 在管理面板的「登入器功能」頁設定，或在 `Settings.ini` 設定 `tms.MaxDamage`，預設 199999，存檔後自動套用 |
+| 二段跳：在空中再按一次跳躍鍵就使用二段跳，角色需要學會二段跳技能 | 在管理面板的「登入器功能」頁開關，或在 `Settings.ini` 設定 `tms.DoubleJump`，預設開啟 |
+| 近戰不揮空：弓、弩、拳套、火槍貼著怪物時照樣射擊與施放技能，不會變成揮打 | 同上，`tms.NoMeleeSwing`，預設關閉 |
+| 攻擊後立刻操作：攻擊或被撞擊後可以馬上換裝備、換頻道、進商城 | 同上，`tms.NoActionLock`，預設關閉 |
+| 能力值只點主屬：自動配點把所有點數加到職業的主要屬性 | 同上，`tms.PrimaryStatOnly`，預設關閉 |
 | 傷害字型，每個玩家可以不同，彼此都看得到 | GM 輸入 `!damageskin 編號` 更換自己的字型，`0` 為原本的樣子。編號列在 [`Libs/damageskins.txt`](https://github.com/FCL2025/Frija-v113/blob/master/Libs/damageskins.txt)。玩家的客戶端需要 [`Effect2.wz`](#選用的-wz-檔) |
 | 新版的髮型與臉型，客戶端沒有圖檔的編號會改用同款的第一個顏色或預設外觀，不會閃退 | 圖檔放在 [`Character2.wz`](#選用的-wz-檔) |
 | HP 與 MP 上限 999,999 | 不用設定 |

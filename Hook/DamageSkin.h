@@ -7,6 +7,7 @@ namespace DamageSkin {
 
 	// DAMAGE_SKIN of the Frija-v113 server: character id and skin id
 	const WORD kOpcode = 0x7D02;
+	const size_t kSize = sizeof(DWORD) * 2;
 	void OnPacket(const BYTE* pData);
 
 	// Both return false if the client has to draw it: no skin, or one that can't be used.

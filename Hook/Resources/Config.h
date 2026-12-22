@@ -6,14 +6,7 @@ namespace Config {
 	extern std::string ServerAddr;
 	extern unsigned short LoginServerPort;
 	extern std::string WindowTitle;
-	// Use flash jump by pressing the jump key again in the air, TMS113 only
-	extern bool IsDoubleJump;
-	// Shoot at a monster next to the player instead of swinging the weapon, TMS113 only
-	extern bool IsNoMeleeSwing;
-	// Change equipment, channel and so on right after an attack or a hit, TMS113 only
-	extern bool IsNoActionLock;
-	// Give all points to the primary stat of the job in the automatic distribution, TMS113 only
-	extern bool IsPrimaryStatOnly;
+	// Double jump, melee swing, action lock and primary stat only are switched by the server, see ServerOptions
 	bool Load();
 
 	// Socket

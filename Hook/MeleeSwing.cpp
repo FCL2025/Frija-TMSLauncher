@@ -35,6 +35,8 @@ namespace {
 	const DWORD kSwingNext = 0x0096BA24;
 	const DWORD kNoMonster = 0x0096B8EC; // Cleans up and returns 0
 
+	// Switched by the server, see ServerOptions
+	static bool bEnabled = false;
 	static bool bSkill = false;
 	// The shot that replaces a swing. Only valid until TryDoingShootAttack returns
 	static void* pCloseMob = nullptr;
@@ -49,11 +51,13 @@ namespace {
 
 	// Mortal blow shoots an arrow of its own, which would replace the skill
 	int __cdecl GetMortalBlow_Hook(void* pCharacter, void** ppSkill, int* pnSLV) {
-		return bSkill ? 0 : GetMortalBlow(pCharacter, ppSkill, pnSLV);
+		return bSkill && bEnabled ? 0 : GetMortalBlow(pCharacter, ppSkill, pnSLV);
 	}
 
 	__declspec(naked) void Swing_Hook() {
 		__asm {
+			cmp byte ptr [bEnabled], 0
+			je swing
 			cmp dword ptr [ebp + 0x10], 0 // pnShootRange0
 			je swing
 			cmp dword ptr [ebp - 0xA18], 0 // Number of monsters in reach
@@ -135,7 +139,7 @@ namespace {
 }
 
 namespace MeleeSwing {
-	bool Remove() {
+	bool Hook() {
 		if (!CheckClient()) {
 			DEBUG(L"Unable to match the attack functions of the client");
 			return false;
@@ -150,5 +154,9 @@ namespace MeleeSwing {
 		}
 		// Last, because it needs all the others
 		return ok && WriteBranch(kSwing, 0xE9, Swing_Hook);
+	}
+
+	void Enable(bool bEnable) {
+		bEnabled = bEnable;
 	}
 }
