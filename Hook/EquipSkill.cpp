@@ -42,6 +42,11 @@ namespace {
 		return pArray == nullptr ? 0 : ((const DWORD*)pArray)[-1];
 	}
 
+	bool IsListed(const SKILLREF* pSkills, const DWORD* pEntry) {
+		const SKILLREF* pEnd = pSkills + GetCount(pSkills);
+		return std::any_of(pSkills, pEnd, [pEntry](const SKILLREF& skill) { return skill.pEntry == pEntry; });
+	}
+
 	bool IsBeginner(DWORD dwRoot) {
 		return dwRoot % 1000 == 0 || dwRoot == 2001; // Evan
 	}
@@ -61,12 +66,10 @@ namespace {
 			return pVisible;
 		}
 		for (DWORD dwSkillId : skills) {
-			// The client shows it itself if the job has a tab for it
-			if (std::find(pRoots, pRoots + dwRoots, dwSkillId / 10000) != pRoots + dwRoots) {
-				continue;
-			}
+			// Also a skill of the own job, which has a place in another tab: the player looks for all of them here.
+			// Only the skills of the beginner itself are already in the list
 			const SKILLREF skill = { 0, CSkillInfo__GetSkill(gSkillInfo, dwSkillId) };
-			if (skill.pEntry != nullptr) {
+			if (skill.pEntry != nullptr && !IsListed(Field<const SKILLREF*>(pVisible, kSkillsOffset), skill.pEntry)) {
 				AssignSkill(InsertSkill((BYTE*)pVisible + kSkillsOffset, -1), &skill);
 			}
 		}
