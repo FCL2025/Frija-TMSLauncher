@@ -141,6 +141,7 @@
     <ClInclude Include="ItemPath.h" />
     <ClInclude Include="HighAddress.h" />
     <ClInclude Include="MeleeSwing.h" />
+    <ClInclude Include="LongValue.h" />
     <ClInclude Include="MemorySaver.h" />
     <ClInclude Include="ActionLock.h" />
     <ClInclude Include="SameSexMarriage.h" />
@@ -192,6 +193,7 @@
     <ClCompile Include="ItemPath.cpp" />
     <ClCompile Include="HighAddress.cpp" />
     <ClCompile Include="MeleeSwing.cpp" />
+    <ClCompile Include="LongValue.cpp" />
     <ClCompile Include="MemorySaver.cpp" />
     <ClCompile Include="ActionLock.cpp" />
     <ClCompile Include="SameSexMarriage.cpp" />

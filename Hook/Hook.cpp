@@ -17,6 +17,7 @@
 #include "ItemPath.h"
 #include "LoginUI.h"
 #include "Logo.h"
+#include "LongValue.h"
 #include "MaxHp.h"
 #include "MaxLevel.h"
 #include "MeleeSwing.h"
@@ -259,6 +260,9 @@ namespace {
 			bInitialized = true;
 			if (Config::IsUnmapCharacter && !MemorySaver::HookFiles()) {
 				DEBUG(L"Unable to read the large WZ files from the disk");
+			}
+			if (!LongValue::Hook()) {
+				DEBUG(L"Unable to read the LONG values of newer clients");
 			}
 		}
 		_GetStartupInfoA(lpStartupInfo);
