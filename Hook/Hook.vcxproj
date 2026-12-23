@@ -150,6 +150,7 @@
     <ClInclude Include="LongValue.h" />
     <ClInclude Include="MemorySaver.h" />
     <ClInclude Include="ActionLock.h" />
+    <ClInclude Include="AutoSkill.h" />
     <ClInclude Include="SameSexMarriage.h" />
     <ClInclude Include="SkillEffect.h" />
     <ClInclude Include="AttackLimit.h" />
@@ -208,6 +209,7 @@
     <ClCompile Include="LongValue.cpp" />
     <ClCompile Include="MemorySaver.cpp" />
     <ClCompile Include="ActionLock.cpp" />
+    <ClCompile Include="AutoSkill.cpp" />
     <ClCompile Include="SameSexMarriage.cpp" />
     <ClCompile Include="SkillEffect.cpp" />
     <ClCompile Include="AttackLimit.cpp" />

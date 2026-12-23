@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "ActionLock.h"
+#include "AutoSkill.h"
 #include "CashGender.h"
 #include "DoubleJump.h"
 #include "MeleeSwing.h"
@@ -16,6 +17,7 @@ namespace {
 	const DWORD kSameSexMarriage = 1 << 4;
 	const DWORD kNoSkillJobLimit = 1 << 5;
 	const DWORD kNoCashGenderLimit = 1 << 6;
+	const DWORD kAutoSkill = 1 << 7;
 }
 
 namespace ServerOptions {
@@ -35,5 +37,6 @@ namespace ServerOptions {
 			DEBUG(L"Unable to switch the job check of the skill points");
 		}
 		CashGender::Enable((dwFlags & kNoCashGenderLimit) != 0);
+		AutoSkill::Enable((dwFlags & kAutoSkill) != 0);
 	}
 }

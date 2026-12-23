@@ -2,6 +2,7 @@
 #include "ActionLock.h"
 #include "AntiCheat.h"
 #include "AttackLimit.h"
+#include "AutoSkill.h"
 #include "AvatarPath.h"
 #include "CashGender.h"
 #include "CashShop.h"
@@ -233,6 +234,9 @@ namespace {
 			// Open the skill window
 			if (!EquipSkill::Hook()) {
 				DEBUG(L"Unable to show the skills of the equipment");
+			}
+			if (!AutoSkill::Hook()) {
+				DEBUG(L"Unable to use skills automatically");
 			}
 			// Use the Maker skill
 			if (!ItemMaker::Hook()) {

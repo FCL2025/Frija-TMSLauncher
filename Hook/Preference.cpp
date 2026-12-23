@@ -31,4 +31,23 @@ namespace Preference {
 	bool Save(const char* name, DWORD value) {
 		return RegSetKeyValueA(HKEY_CURRENT_USER, kKey, name, REG_DWORD, &value, sizeof(value)) == ERROR_SUCCESS;
 	}
+
+	std::vector<DWORD> LoadList(const char* group, const char* name) {
+		const std::string key = std::string(kKey) + "\\" + group;
+		DWORD dwSize = 0;
+		if (RegGetValueA(HKEY_CURRENT_USER, key.c_str(), name, RRF_RT_REG_BINARY, nullptr, nullptr, &dwSize) != ERROR_SUCCESS) {
+			return {};
+		}
+		std::vector<DWORD> values(dwSize / sizeof(DWORD));
+		dwSize = (DWORD)(values.size() * sizeof(DWORD));
+		if (values.empty() || RegGetValueA(HKEY_CURRENT_USER, key.c_str(), name, RRF_RT_REG_BINARY, nullptr, values.data(), &dwSize) != ERROR_SUCCESS) {
+			return {};
+		}
+		return values;
+	}
+
+	bool SaveList(const char* group, const char* name, const std::vector<DWORD>& values) {
+		const std::string key = std::string(kKey) + "\\" + group;
+		return RegSetKeyValueA(HKEY_CURRENT_USER, key.c_str(), name, REG_BINARY, values.data(), (DWORD)(values.size() * sizeof(DWORD))) == ERROR_SUCCESS;
+	}
 }
