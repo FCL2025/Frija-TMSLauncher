@@ -11,6 +11,7 @@
 #include "DamageNumber.h"
 #include "DamageSkin.h"
 #include "DoubleJump.h"
+#include "EquipSkill.h"
 #include "ErrorLog.h"
 #include "HighAddress.h"
 #include "Hook.h"
@@ -213,6 +214,10 @@ namespace {
 			// Put on an equipment
 			if (!CashGender::Hook()) {
 				DEBUG(L"Unable to allow the cash equipment of the other gender");
+			}
+			// Open the skill window
+			if (!EquipSkill::Hook()) {
+				DEBUG(L"Unable to show the skills of the equipment");
 			}
 			// Propose with an engagement ring box
 			if (!SameSexMarriage::Hook()) {

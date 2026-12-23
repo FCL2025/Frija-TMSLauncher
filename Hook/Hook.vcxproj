@@ -129,6 +129,7 @@
     <ClInclude Include="pch.h" />
     <ClInclude Include="ResMan.h" />
     <ClInclude Include="Gr2D.h" />
+    <ClInclude Include="EquipSkill.h" />
     <ClInclude Include="ErrorLog.h" />
     <ClInclude Include="PointAllocation.h" />
     <ClInclude Include="QuickSlot.h" />
@@ -181,6 +182,7 @@
     </ClCompile>
     <ClCompile Include="ResMan.cpp" />
     <ClCompile Include="Gr2D.cpp" />
+    <ClCompile Include="EquipSkill.cpp" />
     <ClCompile Include="ErrorLog.cpp" />
     <ClCompile Include="PointAllocation.cpp" />
     <ClCompile Include="QuickSlot.cpp" />

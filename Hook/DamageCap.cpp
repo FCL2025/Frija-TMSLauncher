@@ -2,6 +2,7 @@
 #include "CashShop.h"
 #include "DamageCap.h"
 #include "DamageSkin.h"
+#include "EquipSkill.h"
 #include "ErrorLog.h"
 #include "ServerOptions.h"
 
@@ -250,6 +251,10 @@ namespace {
 			}
 			if (nOpcode == CashShop::kOpcode && dwSize >= CashShop::kSize) {
 				CashShop::OnPacket(pData, dwSize);
+				return;
+			}
+			if (nOpcode == EquipSkill::kOpcode && dwSize >= EquipSkill::kSize) {
+				EquipSkill::OnPacket(pData, dwSize);
 				return;
 			}
 		}
