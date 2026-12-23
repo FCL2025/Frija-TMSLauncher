@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "NewSkill.h"
+#include "ResMan.h"
+#include "SkillCast.h"
 #include "SkillFormula.h"
 #include "com/com.h"
 
@@ -86,20 +88,6 @@ namespace {
 
 	static int nTabJob = 0; // The job of the last list of roots
 	static std::vector<int> tabImages; // For the tabs of a job that the client doesn't know
-
-	bool IsProperty(const _variant_t& value) {
-		return (value.vt == VT_UNKNOWN || value.vt == VT_DISPATCH) && value.punkVal != nullptr;
-	}
-
-	IWzPropertyPtr GetProperty(IWzProperty* pParent, const wchar_t* sName) {
-		_variant_t value;
-		if (pParent == nullptr || FAILED(pParent->get_item(_bstr_t(sName), &value)) || !IsProperty(value)) {
-			return nullptr;
-		}
-		IWzPropertyPtr pResult;
-		value.punkVal->QueryInterface(&pResult);
-		return pResult;
-	}
 
 	// A property that is calculated when the client asks for it. It only uses get_item and get_count
 	class CalculatedProperty : public IWzProperty {
@@ -270,7 +258,7 @@ namespace {
 	// Every image in Skill.wz is loaded at startup. Newer clients have images without skills, such as Recipe_9200 and Attacktype,
 	// and a single one that can't be read ended the client with a message about wrong game data
 	int __fastcall CSkillInfo__LoadSkillRoot_Hook(void* ecx, void* edx, int nRoot, IWzProperty* pRoot, IWzProperty* pStrings) {
-		if (GetProperty(pRoot, L"info") == nullptr || GetProperty(pRoot, L"skill") == nullptr) {
+		if (ResMan::GetProperty(pRoot, L"info") == nullptr || ResMan::GetProperty(pRoot, L"skill") == nullptr) {
 			// The function releases its arguments
 			if (pRoot != nullptr) {
 				pRoot->Release();
@@ -290,7 +278,8 @@ namespace {
 	}
 
 	SKILLREF* __fastcall CSkillInfo__LoadSkill_Hook(void* ecx, void* edx, SKILLREF* pResult, int nSkillID, IWzProperty* pSkill, IWzProperty* pStrings) {
-		const IWzPropertyPtr pCommon = GetProperty(pSkill, L"common"); // The function releases pSkill
+		const IWzPropertyPtr pCommon = ResMan::GetProperty(pSkill, L"common"); // The function releases pSkill
+		SkillCast::Add(nSkillID, pSkill);
 		try {
 			_CSkillInfo__LoadSkill(ecx, pResult, nSkillID, pSkill, pStrings);
 		}

@@ -114,6 +114,17 @@ namespace ResMan {
 		return IWzPropertyPtr(pUnknown);
 	}
 
+	IWzPropertyPtr GetProperty(IWzProperty* pParent, const wchar_t* sName) {
+		_variant_t value;
+		if (pParent == nullptr || FAILED(pParent->get_item(_bstr_t(sName), &value)) ||
+			(value.vt != VT_UNKNOWN && value.vt != VT_DISPATCH) || value.punkVal == nullptr) {
+			return nullptr;
+		}
+		IWzPropertyPtr pResult;
+		value.punkVal->QueryInterface(&pResult);
+		return pResult;
+	}
+
 	IWzCanvasPtr GetCanvas(std::wstring wsPath) {
 		// The client throws when the path is missing
 		try {

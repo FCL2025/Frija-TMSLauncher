@@ -20,6 +20,7 @@
 #include "LoginUI.h"
 #include "Logo.h"
 #include "LongValue.h"
+#include "NewAction.h"
 #include "NewSkill.h"
 #include "MaxHp.h"
 #include "MaxLevel.h"
@@ -34,6 +35,7 @@
 #include "Resolution.h"
 #include "SameSexMarriage.h"
 #include "ScreenShake.h"
+#include "SkillCast.h"
 #include "StatWindow.h"
 #include "SysOpt.h"
 #include "UiScale.h"
@@ -220,6 +222,13 @@ namespace {
 			// Load the skills at startup
 			if (!NewSkill::Hook()) {
 				DEBUG(L"Unable to read the skills of newer clients");
+			}
+			if (!NewAction::Hook()) {
+				DEBUG(L"Unable to add the actions of newer clients");
+			}
+			// Use a skill
+			if (!SkillCast::Hook()) {
+				DEBUG(L"Unable to use the skills of newer clients");
 			}
 			// Open the skill window
 			if (!EquipSkill::Hook()) {
