@@ -117,6 +117,7 @@
     <ClInclude Include="com\shape2d.h" />
     <ClInclude Include="com\uol.h" />
     <ClInclude Include="AvatarPath.h" />
+    <ClInclude Include="BuffTime.h" />
     <ClInclude Include="CashGender.h" />
     <ClInclude Include="CashShop.h" />
     <ClInclude Include="DamageCap.h" />
@@ -172,6 +173,7 @@
     <ClCompile Include="AntiCheat.cpp" />
     <ClCompile Include="Config.cpp" />
     <ClCompile Include="AvatarPath.cpp" />
+    <ClCompile Include="BuffTime.cpp" />
     <ClCompile Include="CashGender.cpp" />
     <ClCompile Include="CashShop.cpp" />
     <ClCompile Include="DamageCap.cpp" />

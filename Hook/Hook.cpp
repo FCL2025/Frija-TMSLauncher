@@ -4,6 +4,7 @@
 #include "AttackLimit.h"
 #include "AutoSkill.h"
 #include "AvatarPath.h"
+#include "BuffTime.h"
 #include "CashGender.h"
 #include "CashShop.h"
 #include "Chair.h"
@@ -230,6 +231,10 @@ namespace {
 			// Use a skill
 			if (!SkillCast::Hook()) {
 				DEBUG(L"Unable to use the skills of newer clients");
+			}
+			// Get a buff
+			if (Config::IsShowBuffTime && !BuffTime::Hook()) {
+				DEBUG(L"Unable to show the time of the buffs");
 			}
 			// Open the skill window
 			if (!EquipSkill::Hook()) {

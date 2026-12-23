@@ -54,6 +54,9 @@ namespace Config {
 	// DamageNumber
 	// Add the visibility of damage numbers to the system option window, TMS113 only. Needs IsChangeResolution
 	const bool IsChangeDamageNumber = true;
+	// BuffTime
+	// Show the last 60 seconds of a buff on its icon, TMS113 only
+	const bool IsShowBuffTime = true;
 	// PointAllocation
 	// Add ability and skill points as fast as the player clicks, TMS113 only
 	const bool IsFastPointAllocation = true;
