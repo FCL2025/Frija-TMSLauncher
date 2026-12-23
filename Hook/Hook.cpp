@@ -15,6 +15,7 @@
 #include "ErrorLog.h"
 #include "HighAddress.h"
 #include "Hook.h"
+#include "ItemMaker.h"
 #include "ItemPath.h"
 #include "LoginUI.h"
 #include "Logo.h"
@@ -218,6 +219,10 @@ namespace {
 			// Open the skill window
 			if (!EquipSkill::Hook()) {
 				DEBUG(L"Unable to show the skills of the equipment");
+			}
+			// Use the Maker skill
+			if (!ItemMaker::Hook()) {
+				DEBUG(L"Unable to change the recipes of the Maker skill");
 			}
 			// Propose with an engagement ring box
 			if (!SameSexMarriage::Hook()) {
