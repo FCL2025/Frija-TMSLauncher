@@ -48,7 +48,7 @@ namespace {
 	}
 
 	bool IsBeginner(DWORD dwRoot) {
-		return dwRoot % 1000 == 0 || dwRoot == 2001; // Evan
+		return dwRoot % 1000 < 10; // Evan and newer jobs have one of their own, such as 2001
 	}
 
 	// TMS113 SKILLROOT *__thiscall CUISkill::GetSkillRootVisible(CUISkill *this, int bReload)

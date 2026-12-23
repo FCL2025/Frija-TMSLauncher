@@ -66,6 +66,12 @@
     <ClInclude Include="EquipSkill.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="NewSkill.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="SkillFormula.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="ErrorLog.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -234,6 +240,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="EquipSkill.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="NewSkill.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="SkillFormula.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="ErrorLog.cpp">

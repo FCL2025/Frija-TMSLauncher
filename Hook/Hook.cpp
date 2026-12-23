@@ -20,6 +20,7 @@
 #include "LoginUI.h"
 #include "Logo.h"
 #include "LongValue.h"
+#include "NewSkill.h"
 #include "MaxHp.h"
 #include "MaxLevel.h"
 #include "MeleeSwing.h"
@@ -215,6 +216,10 @@ namespace {
 			// Put on an equipment
 			if (!CashGender::Hook()) {
 				DEBUG(L"Unable to allow the cash equipment of the other gender");
+			}
+			// Load the skills at startup
+			if (!NewSkill::Hook()) {
+				DEBUG(L"Unable to read the skills of newer clients");
 			}
 			// Open the skill window
 			if (!EquipSkill::Hook()) {
