@@ -3,6 +3,10 @@
 // Gr2D_DX8.dll of TMS113. It has no function to change the screen size, so the fields are set
 // and the device is reset the same way as its own window mode switch does
 namespace Gr2D {
+	// Starts the client in a window on every monitor. Only changes the client, HookDisplayMode follows when it loads the dll
+	bool FixDisplayMode();
+	bool HookDisplayMode(void* pGr2D);
+
 	// The dll is loaded by the client, not at startup
 	bool Hook(void* pGr2D);
 	bool SetScreenSize(void* pGr2D, int width, int height);

@@ -15,6 +15,7 @@
 #include "DoubleJump.h"
 #include "EquipSkill.h"
 #include "ErrorLog.h"
+#include "Gr2D.h"
 #include "HighAddress.h"
 #include "Hook.h"
 #include "ItemMaker.h"
@@ -146,6 +147,9 @@ namespace {
 			// Game window is loaded
 			if (!Wnd::FixWindowMode(gMapleR)) {
 				DEBUG(L"Unable to fix window mode");
+			}
+			if (!Gr2D::FixDisplayMode()) {
+				DEBUG(L"Unable to fix the display mode");
 			}
 			// Opening logo is played
 			if (Config::IsSkipLogo && !Logo::Skip(gMapleR)) {

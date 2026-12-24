@@ -11,6 +11,8 @@ namespace {
 	const size_t kBackBufferWidthOffset = 0x30; // D3DPRESENT_PARAMETERS
 	const size_t kBackBufferHeightOffset = 0x34;
 	const size_t kWindowedOffset = 0x4C;
+	const size_t kDesktopWidthOffset = 0x7C; // D3DDISPLAYMODE of the desktop
+	const size_t kDesktopHeightOffset = 0x80;
 	const size_t kDeviceStatusOffset = 0x94;
 	const size_t kWindowOffset = 0x98;
 	const size_t kFpsModeOffset = 0x240;
@@ -18,6 +20,7 @@ namespace {
 	const size_t kCenterYOffset = 0xC8;
 	const HRESULT kDeviceNotReset = 0x88760869; // D3DERR_DEVICENOTRESET
 
+	const DWORD kFindDisplayModeRVA = 0x2DCC;
 	const DWORD kToggleWindowModeRVA = 0x3CC2;
 	const DWORD kFitWindowRVA = 0x3D72;
 	const DWORD kGetSnapshotRVA = 0x3FD8;
@@ -90,6 +93,43 @@ namespace {
 		}
 		SetWindowLongW(hWnd, GWL_STYLE, dwStyle);
 		SetWindowPos(hWnd, HWND_NOTOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+	}
+
+	// The result of FindDisplayMode, the same as the fields of the object from kWidthOffset on
+	struct DisplayMode {
+		int nWidth;
+		int nHeight;
+		int nRefreshRate;
+		DWORD dwFormat;
+		int nBackBufferWidth; // D3DPRESENT_PARAMETERS
+		int nBackBufferHeight;
+		DWORD others[17];
+	};
+	static_assert(sizeof(DisplayMode) == 0x5C);
+
+	// int __thiscall IWzGr2D::FindDisplayMode(void *this, DisplayMode *pResult, int nColorDepth, int nWidth, int nHeight, int nRefreshRate)
+	// For a window (color depth 0) it also wants a mode of this size with the refresh rate of the desktop. Many monitors have no
+	// 800x600 at 144 or 165 Hz, and the client closes itself then. A window doesn't need such a mode, so the one of the desktop is used
+	static int(__thiscall* _FindDisplayMode)(void* ecx, DisplayMode* pResult, int nColorDepth, int nWidth, int nHeight, int nRefreshRate) = nullptr;
+	int __fastcall FindDisplayMode_Hook(void* ecx, void* edx, DisplayMode* pResult, int nColorDepth, int nWidth, int nHeight, int nRefreshRate) {
+		int ret = _FindDisplayMode(ecx, pResult, nColorDepth, nWidth, nHeight, nRefreshRate);
+		if (ret == 0 && nColorDepth == 0) {
+			ret = _FindDisplayMode(ecx, pResult, nColorDepth, Field<int>(ecx, kDesktopWidthOffset), Field<int>(ecx, kDesktopHeightOffset), nRefreshRate);
+			if (ret != 0) {
+				pResult->nWidth = pResult->nBackBufferWidth = nWidth;
+				pResult->nHeight = pResult->nBackBufferHeight = nHeight;
+			}
+		}
+		return ret;
+	}
+
+	// TMS113 void __cdecl PcCreateObject(const wchar_t *sName, IWzGr2D **ppGr2D, IUnknown *pOuter)
+	static auto PcCreateObject_Gr2D = reinterpret_cast<void(__cdecl*)(const wchar_t* sName, void** ppGr2D, void* pOuter)>(0x00A17251);
+	void __cdecl PcCreateObject_Gr2D_Hook(const wchar_t* sName, void** ppGr2D, void* pOuter) {
+		PcCreateObject_Gr2D(sName, ppGr2D, pOuter);
+		if (*ppGr2D != nullptr && !Gr2D::HookDisplayMode(*ppGr2D)) {
+			DEBUG(L"Unable to hook the search for a display mode");
+		}
 	}
 
 	// void __thiscall IWzGr2D::ToggleWindowMode(void *this), does nothing without a matching display mode
@@ -358,6 +398,45 @@ namespace {
 }
 
 namespace Gr2D {
+	bool FixDisplayMode() {
+		// CWvsApp::InitializeGr2D, the only place where the object is created. Its next call to the object looks for the display mode
+		const DWORD kCreateCall = 0x00A13EE2;
+		const DWORD dwOffset = (DWORD)PcCreateObject_Gr2D - (kCreateCall + 5);
+		BYTE code[5] = { 0xE8 };
+		*(DWORD*)(code + 1) = dwOffset;
+		if (memcmp((const void*)kCreateCall, code, sizeof(code)) != 0) {
+			return false;
+		}
+		DWORD dwProtect;
+		if (!VirtualProtect((void*)kCreateCall, sizeof(code), PAGE_EXECUTE_READWRITE, &dwProtect)) {
+			return false;
+		}
+		*(DWORD*)(kCreateCall + 1) = (DWORD)PcCreateObject_Gr2D_Hook - (kCreateCall + 5);
+		VirtualProtect((void*)kCreateCall, sizeof(code), dwProtect, &dwProtect);
+		FlushInstructionCache(GetCurrentProcess(), (const void*)kCreateCall, sizeof(code));
+		return true;
+	}
+
+	bool HookDisplayMode(void* pGr2D) {
+		static bool bHooked = false;
+		if (bHooked) {
+			return true;
+		}
+		const BYTE* pBase = GetBase(pGr2D);
+		if (pBase == nullptr) {
+			return false;
+		}
+		// After mov eax, imm32, whose value depends on the address of the dll
+		const BYTE findCode[] = { 0xE8, 0x5A, 0x70, 0x02, 0x00, 0x83, 0xEC, 0x68, 0x53, 0x57, 0x8B, 0xD9, 0x33, 0xFF, 0x39, 0x7B, 0x1C };
+		if (pBase[kFindDisplayModeRVA] != 0xB8 || memcmp(pBase + kFindDisplayModeRVA + 5, findCode, sizeof(findCode)) != 0) {
+			DEBUG(L"Unknown Gr2D_DX8.dll");
+			return false;
+		}
+		SADDR(&_FindDisplayMode, (ULONG_PTR)pBase + kFindDisplayModeRVA);
+		bHooked = SHOOK(true, &_FindDisplayMode, FindDisplayMode_Hook);
+		return bHooked;
+	}
+
 	bool Hook(void* pGr2D) {
 		static bool bHooked = false;
 		if (bHooked) {

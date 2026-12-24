@@ -108,6 +108,9 @@ namespace {
 	static DWORD faultStack[1536];
 	static int nFaultStack = 0;
 	static int nEntries = 0;
+	// At the start of the client, because the functions of Windows for it may use the heap
+	static DEVMODEW desktop = {};
+	static DISPLAY_DEVICEW graphicsCard = {};
 	static CRITICAL_SECTION lock; // The same thread may enter it again
 
 	static wchar_t text[24 * 1024];
@@ -411,8 +414,32 @@ namespace {
 		Add(L"已使用：WZ 檔 %d MB，圖片與資料 %d MB，程式 %d MB\r\n", (int)(uMapped >> 20), (int)(uPrivate >> 20), (int)(uImage >> 20));
 	}
 
+	// The primary monitor, the client only uses this one to start Direct3D
+	void KeepDisplay() {
+		desktop.dmSize = sizeof(desktop);
+		if (!EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &desktop)) {
+			desktop.dmPelsWidth = 0;
+		}
+		DISPLAY_DEVICEW device = {};
+		device.cb = sizeof(device);
+		for (DWORD i = 0; EnumDisplayDevicesW(nullptr, i, &device, 0); i++) {
+			if (device.StateFlags & DISPLAY_DEVICE_PRIMARY_DEVICE) {
+				graphicsCard = device;
+				break;
+			}
+		}
+	}
+
+	void AddDisplay() {
+		if (desktop.dmPelsWidth != 0) {
+			Add(L"主螢幕：%dx%d，%d Hz，%d 位元色，%s\r\n", (int)desktop.dmPelsWidth, (int)desktop.dmPelsHeight,
+				(int)desktop.dmDisplayFrequency, (int)desktop.dmBitsPerPel, graphicsCard.DeviceString);
+		}
+	}
+
 	void End() {
 		AddConnections();
+		AddDisplay();
 		AddMemory();
 		Add(L"\r\n");
 
@@ -715,6 +742,7 @@ namespace ErrorLog {
 		}
 		InitializeCriticalSection(&lock);
 		dwMainThreadId = GetCurrentThreadId();
+		KeepDisplay();
 		ULONG uGuarantee = 64 * 1024; // Enough to write the file after a stack overflow of this thread, the main thread
 		SetThreadStackGuarantee(&uGuarantee);
 		pClientFilter = _SetUnhandledExceptionFilter(OnCrash);
