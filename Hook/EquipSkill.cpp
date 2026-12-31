@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "EquipSkill.h"
+#include "NewSkill.h"
 #include <algorithm>
 #include <vector>
 
@@ -66,6 +67,9 @@ namespace {
 			return pVisible;
 		}
 		for (DWORD dwSkillId : skills) {
+			if (NewSkill::IsAranTutorialSkill(dwSkillId)) {
+				continue;
+			}
 			// Also a skill of the own job, which has a place in another tab: the player looks for all of them here.
 			// Only the skills of the beginner itself are already in the list
 			const SKILLREF skill = { 0, CSkillInfo__GetSkill(gSkillInfo, dwSkillId) };

@@ -86,6 +86,21 @@ namespace {
 	const DWORD kTabImageCall = 0x008C4733;
 	const DWORD kEnabledTabs = 0x00BE5FA8;
 
+	// TMS113 call sites in CSkillInfo::GetSkillRootVisible, CUIToolTip and CUISkill::OnButtonClicked
+	const DWORD kVisibleCall = 0x00766CE8;
+	const DWORD kIsVisible = 0x0076B5C6;
+	static auto IsVisible = reinterpret_cast<int(__thiscall*)(void*, void*, DWORD, void**)>(kIsVisible);
+	const DWORD kTooltipLevelCall = 0x009070D6;
+	const DWORD kGetSkillLevel = 0x0076B36D;
+	static auto GetSkillLevel = reinterpret_cast<int(__thiscall*)(void*, void*, DWORD, void**)>(kGetSkillLevel);
+	const DWORD kGetMaxLevel = 0x00509733;
+	static auto GetEntryMaxLevel = reinterpret_cast<int(__thiscall*)(void*)>(kGetMaxLevel);
+	const DWORD kOpenGuideCall = 0x008C2CC8;
+	const DWORD kOpenGuide = 0x008C2CDA;
+	static auto OpenGuide = reinterpret_cast<void(__thiscall*)(void*, int)>(kOpenGuide);
+	const DWORD kCloseGuide = 0x008C1923;
+	static auto CloseGuide = reinterpret_cast<void(__thiscall*)(void*)>(kCloseGuide);
+
 	static int nTabJob = 0; // The job of the last list of roots
 	static std::vector<int> tabImages; // For the tabs of a job that the client doesn't know
 
@@ -407,6 +422,38 @@ namespace {
 		_CSkillInfo__GetSkillRootVisible(ecx, HasRoot(nRoot) ? nRoot : 0, pCharacter, pResult);
 	}
 
+	// Hide only the list entries. The tutorial still uses the skills for its combo attacks.
+	int __fastcall IsVisible_Hook(void* ecx, void* edx, void* pCharacter, DWORD id, void** ppEntry) {
+		return NewSkill::IsAranTutorialSkill(id) ? 0 : IsVisible(ecx, pCharacter, id, ppEntry);
+	}
+
+	// A stale -1 in a login packet would make the tooltip request level 0 as the next
+	// level. SKILLENTRY::GetLevelData indexes from 1, with no range check of its own.
+	int __fastcall TooltipLevel_Hook(void* ecx, void* edx, void* pCharacter, DWORD id, void** ppEntry) {
+		const int nLevel = GetSkillLevel(ecx, pCharacter, id, ppEntry);
+		if (nLevel <= 0 || ppEntry == nullptr || *ppEntry == nullptr) {
+			return 0;
+		}
+		const int nMax = GetEntryMaxLevel(*ppEntry);
+		return max(0, min(nLevel, nMax));
+	}
+
+	// At larger resolutions buttons I-IV are still reachable behind the centred guide.
+	// Overwriting its ZRef alone leaves the old window in CWndMan. Use the same close
+	// path as Escape before opening the next page. Focus changes can dispatch input.
+	void __fastcall OpenGuide_Hook(void* ecx, void* edx, int nPage) {
+		static bool changing = false;
+		if (changing) {
+			return;
+		}
+		struct Guard {
+			Guard() { changing = true; }
+			~Guard() { changing = false; }
+		} guard;
+		CloseGuide(ecx); // Also safe when no guide is open
+		OpenGuide(ecx, nPage);
+	}
+
 	bool IsCall(DWORD dwCall, DWORD dwTarget) {
 		return *(const BYTE*)dwCall == 0xE8 && *(const DWORD*)(dwCall + 1) == dwTarget - (dwCall + 5);
 	}
@@ -428,6 +475,8 @@ namespace {
 			DWORD dwAddress;
 			BYTE code[12];
 		} functions[] = {
+			{ kGetMaxLevel, { 0x56, 0x8B, 0xF1, 0x33, 0xC0, 0x39, 0x46, 0x58, 0x74, 0x14, 0x75, 0x0A } },
+			{ kCloseGuide, { 0x56, 0x8B, 0xF1, 0x8B, 0x8E, 0x9C, 0x04, 0x00, 0x00, 0x85, 0xC9, 0x74 } },
 			{ kLoadLevelData, { 0xB8, 0x3B, 0xB1, 0xAD, 0x00, 0xE8, 0x37, 0x17, 0x32, 0x00, 0x81, 0xEC } },
 			{ kLoadSkill, { 0xB8, 0x6B, 0xAD, 0xAD, 0x00, 0xE8, 0x06, 0x36, 0x32, 0x00, 0x81, 0xEC } },
 			{ kLoadSkillRoot, { 0xB8, 0x16, 0xAA, 0xAD, 0x00, 0xE8, 0x00, 0x3B, 0x32, 0x00, 0x81, 0xEC } },
@@ -452,7 +501,9 @@ namespace {
 				return false;
 			}
 		}
-		return IsCall(kTabImageCall, kFormat) && *(const DWORD*)kEnabledTabs == 5;
+		return IsCall(kTabImageCall, kFormat) && *(const DWORD*)kEnabledTabs == 5 &&
+			IsCall(kVisibleCall, kIsVisible) && IsCall(kTooltipLevelCall, kGetSkillLevel) &&
+			IsCall(kOpenGuideCall, kOpenGuide) && IsCall(0x008C1930, 0x009FBFE0);
 	}
 }
 
@@ -467,6 +518,9 @@ namespace NewSkill {
 			ok = Write(jump.dwAddress + 2, jump.dwNew - (jump.dwAddress + 6)) && ok;
 		}
 		ok = Write(kTabImageCall + 1, (DWORD)FormatTabImage_Hook - (kTabImageCall + 5)) && ok;
+		ok = Write(kVisibleCall + 1, (DWORD)IsVisible_Hook - (kVisibleCall + 5)) && ok;
+		ok = Write(kTooltipLevelCall + 1, (DWORD)TooltipLevel_Hook - (kTooltipLevelCall + 5)) && ok;
+		ok = Write(kOpenGuideCall + 1, (DWORD)OpenGuide_Hook - (kOpenGuideCall + 5)) && ok;
 		ok = Write(kEnabledTabs, INT_MAX) && ok;
 		SADDR(&_CSkillInfo__LoadSkillRoot, kLoadSkillRoot);
 		SADDR(&_CSkillInfo__LoadSkill, kLoadSkill);
