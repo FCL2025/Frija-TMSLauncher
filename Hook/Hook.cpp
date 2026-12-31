@@ -20,6 +20,7 @@
 #include "Hook.h"
 #include "ItemMaker.h"
 #include "ItemPath.h"
+#include "JumpAttack.h"
 #include "LoginUI.h"
 #include "Logo.h"
 #include "LongValue.h"
@@ -214,6 +215,9 @@ namespace {
 			// Attack
 			if (!DamageNumber::Hook() || !DamageSkin::Hook(Config::DamageSkinID)) {
 				DEBUG(L"Unable to add the damage skins");
+			}
+			if (!JumpAttack::Hook()) {
+				DEBUG(L"Unable to enable attacks while jumping");
 			}
 			if (!MeleeSwing::Hook()) {
 				DEBUG(L"Unable to remove the melee swing");

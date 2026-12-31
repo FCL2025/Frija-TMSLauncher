@@ -111,6 +111,9 @@
     <ClInclude Include="MeleeSwing.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="JumpAttack.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="ActionLock.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -297,6 +300,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="MeleeSwing.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="JumpAttack.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="ActionLock.cpp">

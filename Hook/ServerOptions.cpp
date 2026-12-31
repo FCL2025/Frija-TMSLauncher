@@ -3,6 +3,7 @@
 #include "AutoSkill.h"
 #include "CashGender.h"
 #include "DoubleJump.h"
+#include "JumpAttack.h"
 #include "MeleeSwing.h"
 #include "PointAllocation.h"
 #include "SameSexMarriage.h"
@@ -18,6 +19,7 @@ namespace {
 	const DWORD kNoSkillJobLimit = 1 << 5;
 	const DWORD kNoCashGenderLimit = 1 << 6;
 	const DWORD kAutoSkill = 1 << 7;
+	const DWORD kJumpAttack = 1 << 8;
 }
 
 namespace ServerOptions {
@@ -38,5 +40,6 @@ namespace ServerOptions {
 		}
 		CashGender::Enable((dwFlags & kNoCashGenderLimit) != 0);
 		AutoSkill::Enable((dwFlags & kAutoSkill) != 0);
+		JumpAttack::Enable((dwFlags & kJumpAttack) != 0);
 	}
 }
